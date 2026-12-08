@@ -30,7 +30,10 @@ WEB UI:
 <img width="1908" height="943" alt="image" src="https://github.com/user-attachments/assets/7638e786-59b9-4ca8-815c-69a990c23030" />
 
 Android APP:
+
 <img width="605" height="1280" alt="image" src="https://github.com/user-attachments/assets/1ee57744-798d-4446-b741-64f8c16f5670" />
 
+
 Android APP Canvas:
+
 <img width="605" height="1280" alt="image" src="https://github.com/user-attachments/assets/83570a4b-e00a-420c-b00b-5ba589fe233f" />
