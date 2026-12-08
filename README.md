@@ -25,3 +25,4 @@ Even if you do not install the canvas_server.py or OpenCentauri you still be abl
 If you install it via the app instead, you will be able to access the "new" web ui by putting in the URL your printer ip+:8080 which is the STD port for the canvas_server.py, so for example 192.168.1.150:8080 and it will open up directly the new WEBUI
 Created by Dave IT.
 
+<img width="1908" height="943" alt="image" src="https://github.com/user-attachments/assets/7638e786-59b9-4ca8-815c-69a990c23030" />
