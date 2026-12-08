@@ -37,3 +37,6 @@ Android APP:
 Android APP Canvas:
 
 <img width="605" height="1280" alt="image" src="https://github.com/user-attachments/assets/83570a4b-e00a-420c-b00b-5ba589fe233f" />
+
+<img width="639" height="1280" alt="image" src="https://github.com/user-attachments/assets/338a4f75-9210-4611-9b7f-79cf9ee195d1" />
+
