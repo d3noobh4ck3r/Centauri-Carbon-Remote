@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CC Remote</title>
+<style>
+:root {
+  --bg:#121212; --surface:#1e1e1e; --surface2:#272727; --surface3:#303030;
+  --border:#353535; --text:#e8e6e3; --text2:#a09c98; --text3:#6f6b67;
+  --accent:#F0B07A; --accent-strong:#E8954F; --on-accent:#3a1d00; --accent-soft:rgba(240,176,122,.14);
+  --green:#5cb85c; --yellow:#f0ad4e; --red:#e5534b; --blue:#4a9eff;
+  --t-nozzle:#ff6b5b; --t-bed:#4a9eff; --t-box:#5cb85c;
+  --shadow:0 2px 10px rgba(0,0,0,.35); --radius:6px;
+  --sidebar:224px; --topbar:52px;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg:#ececef; --surface:#ffffff; --surface2:#f4f3f1; --surface3:#e9e7e4;
+  --border:#dcd9d5; --text:#1f1b18; --text2:#625c57; --text3:#97908a;
+  --accent:#B05E18; --accent-strong:#94490a; --on-accent:#ffffff; --accent-soft:rgba(176,94,24,.11);
+  --green:#2e8540; --yellow:#b7791f; --red:#c62828; --blue:#1e6fd9;
+  --t-nozzle:#e0432f; --t-bed:#1e6fd9; --t-box:#2e8540;
+  --shadow:0 1px 4px rgba(0,0,0,.12);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) {
+    --bg:#ececef; --surface:#ffffff; --surface2:#f4f3f1; --surface3:#e9e7e4;
+    --border:#dcd9d5; --text:#1f1b18; --text2:#625c57; --text3:#97908a;
+    --accent:#B05E18; --accent-strong:#94490a; --on-accent:#ffffff; --accent-soft:rgba(176,94,24,.11);
+    --green:#2e8540; --yellow:#b7791f; --red:#c62828; --blue:#1e6fd9;
+    --t-nozzle:#e0432f; --t-bed:#1e6fd9; --t-box:#2e8540;
+    --shadow:0 1px 4px rgba(0,0,0,.12);
+    color-scheme: light;
+  }
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { height:100%; }
+body {
+  font-family: Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size:14px; line-height:1.4; background:var(--bg); color:var(--text);
+  -webkit-font-smoothing:antialiased;
+}
+a { color:var(--accent); }
+.ic { width:20px; height:20px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.ic.sm { width:16px; height:16px; }
+.ic.lg { width:28px; height:28px; }
+.mono { font-family: ui-monospace, 'Roboto Mono', Consolas, monospace; font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color:var(--text2); }
+.hidden { display:none !important; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+  position:fixed; top:0; left:0; right:0; height:var(--topbar); z-index:30;
+  display:flex; align-items:center; gap:10px; padding:0 12px 0 0;
+  background:var(--surface); border-bottom:1px solid var(--border);
+}
+.brand {
+  width:var(--sidebar); height:100%; display:flex; align-items:center; gap:10px;
+  padding:0 16px; border-right:1px solid var(--border); flex-shrink:0;
+}
+.brand-logo {
+  width:30px; height:30px; border-radius:7px; background:var(--accent); color:var(--on-accent);
+  display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; letter-spacing:-.5px;
+}
+.brand-name { font-weight:600; font-size:15px; white-space:nowrap; }
+.brand-name small { display:block; font-weight:400; font-size:11px; color:var(--text2); overflow:hidden; text-overflow:ellipsis; max-width:140px; }
+.menu-btn { display:none; }
+.top-title { flex:1; min-width:0; display:flex; align-items:center; gap:10px; overflow:hidden; }
+.top-title .printer { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.top-actions { display:flex; align-items:center; gap:6px; }
+.chip {
+  display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 10px; border-radius:13px;
+  font-size:12px; font-weight:500; white-space:nowrap; background:var(--surface3); color:var(--text2);
+}
+.chip .dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
+.chip.ok { color:var(--green); background:color-mix(in srgb, var(--green) 14%, transparent); }
+.chip.warn { color:var(--yellow); background:color-mix(in srgb, var(--yellow) 14%, transparent); }
+.chip.err { color:var(--red); background:color-mix(in srgb, var(--red) 14%, transparent); }
+.chip.acc { color:var(--accent); background:var(--accent-soft); }
+.icon-btn {
+  width:36px; height:36px; border-radius:50%; border:none; background:transparent; color:var(--text2);
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.icon-btn:hover { background:var(--surface3); color:var(--text); }
+.icon-btn.on { color:var(--accent); }
+.icon-btn:disabled { opacity:.4; cursor:default; }
+select.lang {
+  height:30px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface);
+  color:var(--text); padding:0 6px; font-size:12px;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  position:fixed; top:var(--topbar); left:0; bottom:0; width:var(--sidebar); z-index:25;
+  background:var(--surface); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; padding:8px 0; overflow-y:auto;
+}
+.nav a {
+  display:flex; align-items:center; gap:14px; height:44px; padding:0 18px; margin:2px 8px;
+  border-radius:var(--radius); color:var(--text2); text-decoration:none; font-weight:500;
+}
+.nav a:hover { background:var(--surface3); color:var(--text); }
+.nav a.active { background:var(--accent-soft); color:var(--accent); }
+.nav a .badge { margin-left:auto; font-size:11px; padding:1px 7px; border-radius:9px; background:var(--accent); color:var(--on-accent); }
+.side-foot { margin-top:auto; padding:12px 18px; font-size:11px; color:var(--text3); line-height:1.6; }
+.scrim { display:none; }
+
+/* ---------- Main ---------- */
+.main { margin-left:var(--sidebar); padding:calc(var(--topbar) + 16px) 16px 32px; min-height:100%; }
+.page-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+.page-head h1 { font-size:20px; font-weight:500; }
+.page-head .spacer { flex:1; }
+.conn-banner {
+  display:flex; align-items:center; gap:10px; padding:10px 14px; margin-bottom:14px;
+  border-radius:var(--radius); background:color-mix(in srgb, var(--yellow) 14%, var(--surface));
+  border:1px solid color-mix(in srgb, var(--yellow) 40%, transparent); color:var(--text);
+}
+
+/* ---------- Panels ---------- */
+.dash { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
+.col { display:flex; flex-direction:column; gap:16px; min-width:0; }
+.panel { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; border:1px solid var(--border); }
+.panel-head {
+  display:flex; align-items:center; gap:10px; height:44px; padding:0 8px 0 14px;
+  background:var(--surface2); border-bottom:1px solid var(--border); user-select:none;
+}
+.panel-head .title { display:flex; align-items:center; gap:10px; font-weight:500; flex:1; min-width:0; }
+.panel-head .title span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.panel-head .title .ic { color:var(--text2); }
+.panel-head .tools { display:flex; align-items:center; gap:4px; }
+.panel-head .collapse { transition:transform .15s; }
+.panel.collapsed .panel-body { display:none; }
+.panel.collapsed .panel-head { border-bottom:none; }
+.panel.collapsed .collapse { transform:rotate(-90deg); }
+.panel-body { padding:14px; }
+.panel-body.flush { padding:0; }
+.sub { padding:12px 14px; border-top:1px solid var(--border); }
+.sub-title { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--text2); margin-bottom:10px; }
+
+/* ---------- Buttons / inputs ---------- */
+.btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; height:34px; padding:0 14px;
+  border-radius:var(--radius); border:1px solid var(--border); background:var(--surface3); color:var(--text);
+  font:inherit; font-weight:500; font-size:13px; cursor:pointer; white-space:nowrap; text-transform:uppercase; letter-spacing:.03em;
+}
+.btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+.btn:disabled { opacity:.45; cursor:default; }
+.btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+.btn.primary:hover:not(:disabled) { background:var(--accent-strong); color:var(--on-accent); }
+.btn.danger { color:var(--red); }
+.btn.danger:hover:not(:disabled) { border-color:var(--red); color:var(--red); }
+.btn.solid-danger { background:var(--red); border-color:var(--red); color:#fff; }
+.btn.warn { background:var(--yellow); border-color:var(--yellow); color:#2b1d00; }
+.btn.ok { background:var(--green); border-color:var(--green); color:#fff; }
+.btn.sm { height:28px; padding:0 10px; font-size:12px; }
+.btn.ghost { background:transparent; border-color:transparent; }
+.btn.ghost:hover:not(:disabled) { background:var(--surface3); border-color:transparent; }
+.btn-group { display:inline-flex; }
+.btn-group .btn { border-radius:0; margin-left:-1px; }
+.btn-group .btn:first-child { border-radius:var(--radius) 0 0 var(--radius); margin-left:0; }
+.btn-group .btn:last-child { border-radius:0 var(--radius) var(--radius) 0; }
+.btn-group .btn.sel { background:var(--accent); border-color:var(--accent); color:var(--on-accent); position:relative; z-index:1; }
+input[type=text], input[type=number], select, textarea {
+  height:34px; padding:0 10px; border:1px solid var(--border); border-radius:var(--radius);
+  background:var(--bg); color:var(--text); font:inherit; font-size:13px; min-width:0;
+}
+textarea { height:auto; padding:8px 10px; resize:vertical; }
+input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); }
+input[type=range] { width:100%; accent-color:var(--accent); }
+.field { display:flex; flex-direction:column; gap:4px; }
+.field label { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--text2); }
+.switch { position:relative; display:inline-block; width:38px; height:22px; flex-shrink:0; }
+.switch input { opacity:0; width:0; height:0; }
+.switch .tr { position:absolute; inset:0; border-radius:11px; background:var(--surface3); border:1px solid var(--border); cursor:pointer; transition:.15s; }
+.switch .tr::after { content:''; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--text2); transition:.15s; }
+.switch input:checked + .tr { background:var(--accent); border-color:var(--accent); }
+.switch input:checked + .tr::after { left:18px; background:var(--on-accent); }
+.switch input:disabled + .tr { opacity:.45; cursor:default; }
+.row { display:flex; align-items:center; gap:10px; }
+.row.between { justify-content:space-between; }
+.row.wrap { flex-wrap:wrap; }
+.list-row { display:flex; align-items:center; gap:12px; min-height:44px; padding:6px 14px; border-top:1px solid var(--border); }
+.list-row:first-child { border-top:none; }
+.list-row .grow { flex:1; min-width:0; }
+
+/* ---------- Status panel ---------- */
+.job { display:flex; gap:14px; align-items:flex-start; }
+.thumb {
+  width:96px; height:96px; border-radius:var(--radius); background:var(--surface3); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; overflow:hidden; color:var(--text3);
+}
+.thumb img { width:100%; height:100%; object-fit:contain; }
+.job-info { flex:1; min-width:0; }
+.job-name { font-size:15px; font-weight:500; word-break:break-all; }
+.job-state { margin-top:6px; }
+.progress { height:8px; border-radius:4px; background:var(--surface3); overflow:hidden; margin-top:12px; }
+.progress > div { height:100%; background:var(--accent); width:0; transition:width .4s; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px,1fr)); border-top:1px solid var(--border); overflow:hidden; }
+.stat { padding:10px 14px; border-left:1px solid var(--border); border-bottom:1px solid var(--border); margin-left:-1px; margin-bottom:-1px; }
+.stat .k { font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:.05em; }
+.stat .v { font-size:16px; font-weight:500; margin-top:2px; font-variant-numeric:tabular-nums; }
+.job-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+
+/* ---------- Toolhead ---------- */
+.pos { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px; }
+.pos > div { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius); padding:6px 10px; }
+.pos .ax { font-size:11px; color:var(--accent); font-weight:600; }
+.pos .val { font-size:16px; }
+.jog { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+.cross { display:grid; grid-template-columns:repeat(3,52px); grid-template-rows:repeat(3,52px); gap:6px; }
+.zcol { display:grid; grid-template-rows:repeat(3,52px); gap:6px; }
+.jbtn {
+  border:1px solid var(--border); background:var(--surface3); color:var(--text); border-radius:var(--radius);
+  font:inherit; font-weight:600; font-size:12px; cursor:pointer; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:1px; width:52px;
+}
+.jbtn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+.jbtn:disabled { opacity:.4; cursor:default; }
+.jbtn.home { background:var(--accent-soft); color:var(--accent); }
+.jog-side { flex:1; min-width:180px; display:flex; flex-direction:column; gap:12px; }
+.home-row { display:flex; gap:6px; flex-wrap:wrap; }
+
+/* ---------- Temperatures ---------- */
+table.t { width:100%; border-collapse:collapse; }
+table.t th { text-align:left; font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--text2); padding:8px 14px; }
+table.t td { padding:6px 14px; border-top:1px solid var(--border); vertical-align:middle; }
+table.t td.r, table.t th.r { text-align:right; }
+.tname { display:flex; align-items:center; gap:10px; font-weight:500; }
+.tdot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.tgt { display:flex; align-items:center; gap:6px; justify-content:flex-end; }
+.tgt input { width:78px; text-align:right; height:30px; }
+.chart-wrap { padding:8px 8px 4px; border-top:1px solid var(--border); }
+.chart { width:100%; height:180px; display:block; }
+.chart text { fill:var(--text3); font-size:10px; }
+.chart .grid { stroke:var(--border); stroke-width:1; }
+.legend { display:flex; gap:14px; padding:0 8px 8px; font-size:11px; color:var(--text2); flex-wrap:wrap; }
+.legend span { display:inline-flex; align-items:center; gap:5px; }
+.legend i { width:14px; height:3px; border-radius:2px; display:inline-block; }
+
+/* ---------- Misc ---------- */
+.fan { display:grid; grid-template-columns:110px 1fr 48px; gap:10px; align-items:center; padding:8px 14px; border-top:1px solid var(--border); }
+.fan:first-child { border-top:none; }
+.speed-modes { display:flex; flex-wrap:wrap; gap:6px; }
+
+/* ---------- Webcam ---------- */
+.cam { position:relative; background:#000; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center; }
+.cam img { width:100%; height:100%; object-fit:contain; display:block; }
+.cam .cam-msg { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center; color:#ccc; font-size:13px; }
+.cam.big { aspect-ratio:auto; height:calc(100vh - var(--topbar) - 120px); min-height:240px; }
+
+/* ---------- Tables (files/history) ---------- */
+.tbl-wrap { overflow-x:auto; }
+table.data { width:100%; border-collapse:collapse; }
+table.data th {
+  text-align:left; font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+  color:var(--text2); padding:10px 12px; background:var(--surface2); border-bottom:1px solid var(--border); white-space:nowrap;
+}
+table.data td { padding:6px 12px; border-bottom:1px solid var(--border); vertical-align:middle; }
+table.data tr.click { cursor:pointer; }
+table.data tr.click:hover td { background:var(--surface2); }
+table.data td.r, table.data th.r { text-align:right; }
+table.data td.nowrap { white-space:nowrap; }
+.fthumb { position:relative; width:44px; height:44px; border-radius:4px; background:var(--surface3); display:flex; align-items:center; justify-content:center; overflow:hidden; color:var(--text3); }
+.fthumb img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:var(--surface3); }
+.thumb { position:relative; }
+.thumb img { position:absolute; inset:0; background:var(--surface3); }
+.fname { font-weight:500; word-break:break-all; }
+.fmeta { font-size:12px; color:var(--text2); }
+.dropzone {
+  position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
+  background:color-mix(in srgb, var(--bg) 75%, transparent); border:3px dashed var(--accent); font-size:18px; color:var(--accent);
+}
+.dropzone.on { display:flex; }
+.upbar { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--border); background:var(--accent-soft); }
+.upbar .progress { flex:1; margin:0; }
+.crumbs { display:flex; align-items:center; gap:4px; font-family:ui-monospace, Consolas, monospace; font-size:13px; color:var(--text2); }
+.empty { padding:36px 16px; text-align:center; color:var(--text2); }
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:12px; margin-bottom:16px; }
+.card-stat { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow); }
+.card-stat .k { font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:.05em; }
+.card-stat .v { font-size:24px; font-weight:500; margin-top:4px; font-variant-numeric:tabular-nums; }
+
+/* ---------- Canvas ---------- */
+.canvas-layout { display:grid; grid-template-columns:minmax(260px, 360px) minmax(0,1fr); gap:16px; align-items:start; }
+.hub-svg { width:100%; display:block; }
+.slots-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px,1fr)); gap:16px; }
+.slot-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); }
+.slot-card.off { opacity:.62; }
+.slot-card.editing { border-color:var(--accent); opacity:1; }
+.slot-bar { height:8px; }
+.slot-body { padding:14px; }
+.kv { display:flex; justify-content:space-between; align-items:center; padding:4px 0; gap:10px; }
+.kv .k { color:var(--text2); }
+.kv .v { font-weight:500; text-align:right; display:flex; align-items:center; gap:6px; }
+.swatch { display:inline-block; width:18px; height:18px; border-radius:4px; border:2px solid var(--border); flex-shrink:0; }
+.color-grid { display:grid; grid-template-columns:repeat(8,1fr); gap:4px; }
+.color-btn { aspect-ratio:1; border-radius:5px; cursor:pointer; border:2px solid var(--border); padding:0; }
+.color-btn.selected { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
+.edit-form { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.note { padding:12px 14px; border-radius:var(--radius); background:var(--surface2); border:1px solid var(--border); color:var(--text2); font-size:13px; }
+.note.warn { background:color-mix(in srgb, var(--yellow) 10%, var(--surface)); border-color:color-mix(in srgb, var(--yellow) 35%, transparent); color:var(--text); }
+
+/* ---------- Console ---------- */
+.log { height:calc(100vh - var(--topbar) - 290px); min-height:240px; overflow-y:auto; font-family:ui-monospace, Consolas, monospace; font-size:12px; }
+.log-row { display:grid; grid-template-columns:76px 20px 1fr; gap:8px; padding:4px 12px; border-bottom:1px solid var(--border); }
+.log-row .tm { color:var(--text3); }
+.log-row.out .dir { color:var(--accent); }
+.log-row.in .dir { color:var(--green); }
+.log-row .body { white-space:pre-wrap; word-break:break-all; }
+.console-in { display:grid; grid-template-columns:110px 1fr auto; gap:8px; padding:12px; border-top:1px solid var(--border); align-items:start; }
+
+/* ---------- Settings ---------- */
+.settings { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px,1fr)); gap:16px; align-items:start; }
+.set-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; border-top:1px solid var(--border); min-height:52px; }
+.set-row:first-child { border-top:none; }
+.set-row .lbl { flex:1; min-width:0; }
+.set-row .lbl small { display:block; color:var(--text2); font-size:12px; }
+
+/* ---------- Modal / toast ---------- */
+.modal-bg { position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+.modal { width:100%; max-width:480px; max-height:calc(100vh - 32px); overflow-y:auto; background:var(--surface); border-radius:8px; box-shadow:0 10px 40px rgba(0,0,0,.5); border:1px solid var(--border); }
+.modal.wide { max-width:640px; }
+.modal-head { display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--border); font-weight:500; font-size:16px; }
+.modal-head .grow { flex:1; }
+.modal-body { padding:16px; display:flex; flex-direction:column; gap:12px; }
+.modal-foot { display:flex; justify-content:flex-end; gap:8px; padding:12px 16px; border-top:1px solid var(--border); flex-wrap:wrap; }
+.toasts { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:90; display:flex; flex-direction:column; gap:8px; align-items:center; width:calc(100% - 32px); max-width:520px; }
+.toast { padding:10px 16px; border-radius:6px; background:var(--surface3); color:var(--text); box-shadow:var(--shadow); border-left:4px solid var(--accent); font-size:13px; animation:tin .18s ease; width:100%; }
+.toast.err { border-left-color:var(--red); }
+.toast.ok { border-left-color:var(--green); }
+@keyframes tin { from { transform:translateY(10px); opacity:0; } }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .dash { grid-template-columns:minmax(0,1fr); }
+  .canvas-layout { grid-template-columns:minmax(0,1fr); }
+  .canvas-layout .hub-panel { max-width:420px; }
+}
+@media (max-width: 960px) {
+  .brand { width:auto; border-right:none; padding:0 6px 0 0; }
+  .brand-name small { display:none; }
+  .menu-btn { display:inline-flex; margin-left:6px; }
+  .sidebar { transform:translateX(-100%); transition:transform .2s; box-shadow:var(--shadow); }
+  body.nav-open .sidebar { transform:none; }
+  body.nav-open .scrim { display:block; position:fixed; inset:var(--topbar) 0 0 0; z-index:20; background:rgba(0,0,0,.4); }
+  .main { margin-left:0; }
+}
+@media (max-width: 600px) {
+  .main { padding-left:10px; padding-right:10px; }
+  .top-title .printer, .hide-sm, .brand-name, #jobChip { display:none !important; }
+  .top-title { overflow:visible; }
+  .job { flex-direction:column; }
+  .thumb { width:100%; height:160px; }
+  .pos { grid-template-columns:repeat(2,1fr); }
+  .fan { grid-template-columns:90px 1fr 44px; }
+  .console-in { grid-template-columns:1fr; }
+  table.data .hide-sm { display:none; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu"></button>
+  <div class="brand">
+    <div class="brand-logo">CC</div>
+    <div class="brand-name">CC Remote<small id="brandSub">Centauri Carbon</small></div>
+  </div>
+  <div class="top-title">
+    <span class="printer" id="topPrinter"></span>
+    <span class="chip" id="connChip"><span class="dot"></span><span></span></span>
+    <span class="chip hidden" id="jobChip"></span>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" id="lightBtn"></button>
+    <button class="icon-btn" id="themeBtn"></button>
+    <select class="lang" id="langSel"></select>
+  </div>
+</header>
+
+<nav class="sidebar" id="sidebar">
+  <div class="nav" id="nav"></div>
+  <div class="side-foot" id="sideFoot"></div>
+</nav>
+<div class="scrim" id="scrim"></div>
+
+<main class="main" id="main"></main>
+<div class="toasts" id="toasts"></div>
+<div class="dropzone" id="dropzone"></div>
+<input type="file" id="fileInput" accept=".gcode,.gco,.g" multiple hidden>
+
+<script>
+'use strict';
+// ====================================================================================
+// i18n — keys are the Italian text (same scheme as the Android app). Values: [EN, FR, ES, DE]
+// ====================================================================================
+const APP_T = /*__APP_I18N__*/{"Collega stampante":["Connect printer","Connecter l'imprimante","Conectar impresora","Drucker verbinden"],"Cerca in rete":["Scan network","Rechercher","Buscar en red","Netzwerk suchen"],"Nessuna stampante trovata. Controlla di essere sulla stessa rete Wi-Fi, oppure inserisci l'IP a mano.":["No printer found. Make sure you are on the same Wi-Fi network, or enter the IP manually.","Aucune imprimante trouvée. Vérifiez que vous êtes sur le même Wi-Fi, ou saisissez l'IP manuellement.","No se encontró ninguna impresora. Comprueba que estás en la misma red Wi-Fi, o introduce la IP manualmente.","Kein Drucker gefunden. Stelle sicher, dass du im selben WLAN bist, oder gib die IP manuell ein."],"IP stampante":["Printer IP","IP imprimante","IP impresora","Drucker-IP"],"Collega a questo IP":["Connect to this IP","Se connecter à cette IP","Conectar a esta IP","Mit dieser IP verbinden"],"Connessa":["Connected","Connectée","Conectada","Verbunden"],"Connessione…":["Connecting…","Connexion…","Conectando…","Verbinde…"],"Disconnessa":["Disconnected","Déconnectée","Desconectada","Getrennt"],"Scollega":["Disconnect","Déconnecter","Desconectar","Trennen"],"Stato":["Status","État","Estado","Status"],"File":["Files","Fichiers","Archivos","Dateien"],"Canvas":["Canvas","Canvas","Canvas","Canvas"],"Lingua":["Language","Langue","Idioma","Sprache"],"Inattiva":["Idle","Inactive","Inactiva","Inaktiv"],"In pausa":["Paused","En pause","En pausa","Pausiert"],"Stampa in corso":["Printing","Impression","Imprimiendo","Druckt"],"Pausa":["Pause","Pause","Pausa","Pause"],"Riprendi":["Resume","Reprendre","Reanudar","Fortsetzen"],"Stop":["Stop","Arrêter","Detener","Stopp"],"Fermare la stampa?":["Stop the print?","Arrêter l'impression ?","¿Detener la impresión?","Druck stoppen?"],"La stampa in corso verrà annullata.":["The current print will be cancelled.","L'impression en cours sera annulée.","La impresión en curso se cancelará.","Der laufende Druck wird abgebrochen."],"Ferma":["Stop","Arrêter","Detener","Stoppen"],"Annulla":["Cancel","Annuler","Cancelar","Abbrechen"],"Trascorso %s · rimanente %s":["Elapsed %s · remaining %s","Écoulé %s · restant %s","Transcurrido %s · restante %s","Vergangen %s · verbleibend %s"],"Velocità":["Speed","Vitesse","Velocidad","Geschwindigkeit"],"Silenziosa":["Silent","Silencieux","Silencioso","Leise"],"Normale":["Normal","Normal","Normal","Normal"],"Sport":["Sport","Sport","Sport","Sport"],"Ludicrous":["Ludicrous","Ludicrous","Ludicrous","Ludicrous"],"Personalizzata":["Custom","Personnalisé","Personalizada","Benutzerdef."],"Temperature":["Temperature","Température","Temperatura","Temperatur"],"Temperatura ugello":["Nozzle temperature","Température buse","Temperatura boquilla","Düsentemperatur"],"Temperatura piatto":["Bed temperature","Température plateau","Temperatura cama","Betttemperatur"],"°C (0 = spento)":["°C (0 = off)","°C (0 = éteint)","°C (0 = apagado)","°C (0 = aus)"],"Imposta":["Set","Définir","Establecer","Setzen"],"Ventole":["Fans","Ventilateurs","Ventiladores","Lüfter"],"Modello":["Part","Pièce","Pieza","Modell"],"Ausiliaria":["Auxiliary","Auxiliaire","Auxiliar","Zusatz"],"Ventola case":["Case fan","Ventilateur caisson","Ventilador caja","Gehäuselüfter"],"Luce":["Light","Lumière","Luz","Licht"],"Spegni la luce a fine stampa":["Turn off light when print ends","Éteindre la lumière en fin d'impression","Apagar la luz al terminar","Licht nach Druckende ausschalten"],"Posizione e movimento":["Position & movement","Position et mouvement","Posición y movimiento","Position & Bewegung"],"Passo":["Step","Pas","Paso","Schritt"],"Homing":["Homing","Origine","Homing","Referenzfahrt"],"Tutti":["All","Tous","Todos","Alle"],"Disabilitato durante la stampa.":["Disabled while printing.","Désactivé pendant l'impression.","Deshabilitado durante la impresión.","Während des Drucks deaktiviert."],"Webcam":["Webcam","Webcam","Cámara","Webcam"],"Webcam non disponibile":["Webcam unavailable","Webcam indisponible","Cámara no disponible","Webcam nicht verfügbar"],"Riprova":["Retry","Réessayer","Reintentar","Erneut"],"Su":["Up","Haut","Arriba","Hoch"],"Aggiorna":["Refresh","Actualiser","Actualizar","Aktualisieren"],"Carica G-code":["Upload G-code","Charger G-code","Subir G-code","G-code laden"],"Avviare la stampa?":["Start the print?","Démarrer l'impression ?","¿Iniciar la impresión?","Druck starten?"],"Stampa":["Print","Imprimer","Imprimir","Drucken"],"Livellamento automatico":["Auto-leveling","Nivellement auto","Autonivelación","Auto-Nivellierung"],"Timelapse":["Timelapse","Timelapse","Timelapse","Zeitraffer"],"Piatto":["Plate","Plateau","Placa","Platte"],"Lato A":["Side A","Face A","Lado A","Seite A"],"Lato B":["Side B","Face B","Lado B","Seite B"],"Filamento":["Filament","Filament","Filamento","Filament"],"Automatico":["Automatic","Automatique","Automático","Automatisch"],"Sì":["Yes","Oui","Sí","Ja"],"No":["No","Non","No","Nein"],"Fine":["Done","Terminer","Listo","Fertig"],"Errore: %s":["Error: %s","Erreur : %s","Error: %s","Fehler: %s"],"Canvas - View Only Mode":["Canvas - View Only Mode","Canvas - Mode lecture seule","Canvas - Modo solo lectura","Canvas - Nur-Lese-Modus"],"Il server Canvas non è raggiungibile sulla stampante (porta 8080): modifica disabilitata.":["The Canvas server is not reachable on the printer (port 8080): editing disabled.","Le serveur Canvas est injoignable sur l'imprimante (port 8080) : édition désactivée.","El servidor Canvas no es accesible en la impresora (puerto 8080): edición deshabilitada.","Der Canvas-Server ist auf dem Drucker nicht erreichbar (Port 8080): Bearbeitung deaktiviert."],"Passa a modalità edit":["Switch to edit mode","Passer en mode édition","Cambiar a modo edición","In den Bearbeitungsmodus wechseln"],"ATTENZIONE":["WARNING","ATTENTION","ATENCIÓN","ACHTUNG"],"Le operazioni seguenti modificano il software della stampante. Procedi a tuo rischio: ti assumi ogni responsabilità per quanto segue. Lo sviluppatore non è in alcun modo responsabile per eventuali danni, temporanei o permanenti, alla macchina o a cose e persone.":["The following operations modify the printer's software. Proceed at your own risk: you take full responsibility for what follows. The developer is in no way responsible for any damage, temporary or permanent, to the machine, property or people.","Les opérations suivantes modifient le logiciel de l'imprimante. Procédez à vos risques : vous assumez l'entière responsabilité de ce qui suit. Le développeur n'est en aucun cas responsable des dommages, temporaires ou permanents, à la machine, aux biens ou aux personnes.","Las siguientes operaciones modifican el software de la impresora. Proceda bajo su propio riesgo: asume toda la responsabilidad por lo que sigue. El desarrollador no es responsable en modo alguno de daños, temporales o permanentes, a la máquina, bienes o personas.","Die folgenden Vorgänge verändern die Software des Druckers. Fortfahren auf eigene Gefahr: Sie übernehmen die volle Verantwortung für das Folgende. Der Entwickler haftet in keiner Weise für temporäre oder dauerhafte Schäden an der Maschine, an Sachen oder Personen."],"Capisco e desidero procedere":["I understand and wish to proceed","Je comprends et souhaite continuer","Entiendo y deseo continuar","Ich verstehe und möchte fortfahren"],"1. Installa il firmware OpenCentauri":["1. Install the OpenCentauri firmware","1. Installez le firmware OpenCentauri","1. Instala el firmware OpenCentauri","1. OpenCentauri-Firmware installieren"],"Per funzionare correttamente è necessario installare il firmware OpenCentauri. Apri la guida qui sotto e segui le istruzioni; una volta completata l'installazione, torna qui e spunta la casella per sbloccare il punto 2.":["To work correctly you must install the OpenCentauri firmware. Open the guide below and follow the instructions; once the installation is complete, come back here and tick the box to unlock step 2.","Pour fonctionner correctement, vous devez installer le firmware OpenCentauri. Ouvrez le guide ci-dessous et suivez les instructions ; une fois l'installation terminée, revenez ici et cochez la case pour déverrouiller l'étape 2.","Para funcionar correctamente debes instalar el firmware OpenCentauri. Abre la guía de abajo y sigue las instrucciones; una vez completada la instalación, vuelve aquí y marca la casilla para desbloquear el paso 2.","Für den korrekten Betrieb müssen Sie die OpenCentauri-Firmware installieren. Öffnen Sie die Anleitung unten und folgen Sie den Anweisungen; sobald die Installation abgeschlossen ist, kehren Sie hierher zurück und aktivieren Sie das Kästchen, um Schritt 2 freizuschalten."],"Apri la guida OpenCentauri":["Open the OpenCentauri guide","Ouvrir le guide OpenCentauri","Abrir la guía de OpenCentauri","OpenCentauri-Anleitung öffnen"],"OpenCentauri installato correttamente":["OpenCentauri installed correctly","OpenCentauri installé correctement","OpenCentauri instalado correctamente","OpenCentauri korrekt installiert"],"2. Installa il servizio Canvas edit":["2. Install the Canvas edit service","2. Installez le service d'édition Canvas","2. Instala el servicio de edición Canvas","2. Canvas-Bearbeitungsdienst installieren"],"Installa servizio Canvas edit":["Install Canvas edit service","Installer le service d'édition Canvas","Instalar servicio de edición Canvas","Canvas-Bearbeitungsdienst installieren"],"Procedere con l'installazione?":["Proceed with the installation?","Procéder à l'installation ?","¿Continuar con la instalación?","Mit der Installation fortfahren?"],"Verrà configurato il servizio Canvas sulla stampante via SSH.":["The Canvas service will be set up on the printer via SSH.","Le service Canvas sera configuré sur l'imprimante via SSH.","El servicio Canvas se configurará en la impresora vía SSH.","Der Canvas-Dienst wird über SSH auf dem Drucker eingerichtet."],"Installazione in corso…":["Installing…","Installation en cours…","Instalando…","Installation läuft…"],"Installazione completata. Chiudi questa finestra: la modalità edit si attiverà automaticamente.":["Installation complete. Close this window: edit mode will activate automatically.","Installation terminée. Fermez cette fenêtre : le mode édition s'activera automatiquement.","Instalación completada. Cierra esta ventana: el modo edición se activará automáticamente.","Installation abgeschlossen. Schließen Sie dieses Fenster: Der Bearbeitungsmodus wird automatisch aktiviert."],"Servizio Canvas installato correttamente.":["Canvas service installed successfully.","Service Canvas installé avec succès.","Servicio Canvas instalado correctamente.","Canvas-Dienst erfolgreich installiert."],"Verifica del server…":["Checking the server…","Vérification du serveur…","Comprobando el servidor…","Server wird geprüft…"],"Installazione fallita. Controlla il log qui sopra e riprova.":["Installation failed. Check the log above and try again.","Échec de l'installation. Vérifiez le journal ci-dessus et réessayez.","La instalación falló. Revisa el registro de arriba e inténtalo de nuevo.","Installation fehlgeschlagen. Prüfen Sie das Protokoll oben und versuchen Sie es erneut."],"Eliminare dalla stampante?":["Delete from the printer?","Supprimer de l'imprimante ?","¿Eliminar de la impresora?","Vom Drucker löschen?"],"%s verrà eliminato definitivamente.":["%s will be permanently deleted.","%s sera supprimé définitivement.","%s se eliminará permanentemente.","%s wird endgültig gelöscht."],"Elimina":["Delete","Supprimer","Eliminar","Löschen"],"Chiudi":["Close","Fermer","Cerrar","Schließen"],"Caricato il":["Uploaded on","Chargé le","Subido el","Hochgeladen am"],"Layer":["Layers","Couches","Capas","Schichten"],"Dimensione":["Size","Taille","Tamaño","Größe"],"Tempo stimato":["Est. time","Temps estimé","Tiempo est.","Gesch. Zeit"],"Filamento stimato":["Est. filament","Filament estimé","Filamento est.","Gesch. Filament"],"Storico stampe":["Print history","Historique","Historial","Druckverlauf"],"Mai stampato (negli ultimi lavori registrati).":["Never printed (in the recorded jobs).","Jamais imprimé (dans les travaux enregistrés).","Nunca impreso (en los trabajos registrados).","Nie gedruckt (in den erfassten Aufträgen)."],"%d volte · %d completate · %d fallite":["%d times · %d completed · %d failed","%d fois · %d réussies · %d échouées","%d veces · %d completadas · %d fallidas","%d-mal · %d fertig · %d fehlgeschlagen"],"Stampato":["Printed","Imprimé","Impreso","Gedruckt"],"%.0f%% · layer %d/%d":["%.0f%% · layer %d/%d","%.0f%% · couche %d/%d","%.0f%% · capa %d/%d","%.0f%% · Schicht %d/%d"],"Ultima stampa":["Last print","Dernière impression","Última impresión","Letzter Druck"],"Esito ultima":["Last result","Dernier résultat","Último resultado","Letztes Ergebnis"],"Caricamento…":["Loading…","Chargement…","Cargando…","Lädt…"],"ultima: ok":["last: ok","dernier : ok","última: ok","letzter: ok"],"ultima: fallita":["last: failed","dernier : échec","última: fallida","letzter: fehlgeschlagen"],"%d layer":["%d layers","%d couches","%d capas","%d Schichten"],"Server non raggiungibile (porta %d)":["Server unreachable (port %d)","Serveur injoignable (port %d)","Servidor inaccesible (puerto %d)","Server nicht erreichbar (Port %d)"],"Connessione al server…":["Connecting to server…","Connexion au serveur…","Conectando al servidor…","Verbinde mit Server…"],"Porta server":["Server port","Port serveur","Puerto servidor","Server-Port"],"Porta del server Canvas":["Canvas server port","Port du serveur Canvas","Puerto del servidor Canvas","Canvas-Server-Port"],"Porta":["Port","Port","Puerto","Port"],"Abilitato":["Enabled","Activé","Activado","Aktiviert"],"Colore":["Color","Couleur","Color","Farbe"],"Brand":["Brand","Marque","Marca","Marke"],"Tipo materiale":["Material type","Type de matériau","Tipo de material","Materialtyp"],"Variante":["Variant","Variante","Variante","Variante"],"Min °C":["Min °C","Min °C","Mín °C","Min °C"],"Max °C":["Max °C","Max °C","Máx °C","Max °C"],"Temperature non valide (0–350 °C, min ≤ max).":["Invalid temperatures (0–350 °C, min ≤ max).","Températures invalides (0–350 °C, min ≤ max).","Temperaturas no válidas (0–350 °C, mín ≤ máx).","Ungültige Temperaturen (0–350 °C, min ≤ max)."],"Salva":["Save","Enregistrer","Guardar","Speichern"],"Vuoto":["Empty","Vide","Vacío","Leer"],"Modifica":["Edit","Modifier","Editar","Bearbeiten"],"Non riesco a leggere /api/filament: %s\\n\\nControlla che canvas_server.py sia avviato sulla stampante e che la porta sia giusta (ora %d).":["Cannot read /api/filament: %s\\n\\nMake sure canvas_server.py is running on the printer and the port is correct (now %d).","Impossible de lire /api/filament : %s\\n\\nVérifiez que canvas_server.py est lancé sur l'imprimante et que le port est correct (actuellement %d).","No puedo leer /api/filament: %s\\n\\nComprueba que canvas_server.py está en marcha en la impresora y que el puerto es correcto (ahora %d).","Kann /api/filament nicht lesen: %s\\n\\nStelle sicher, dass canvas_server.py auf dem Drucker läuft und der Port stimmt (jetzt %d)."],"Caricato: %s":["Uploaded: %s","Chargé : %s","Subido: %s","Hochgeladen: %s"],"Upload: %s":["Upload: %s","Téléversement : %s","Subida: %s","Upload: %s"],"Cronologia: %s":["History: %s","Historique : %s","Historial: %s","Verlauf: %s"],"Ricerca fallita: %s":["Scan failed: %s","Recherche échouée : %s","Búsqueda fallida: %s","Suche fehlgeschlagen: %s"],"Stampa completata: luce spenta":["Print complete: light off","Impression terminée : lumière éteinte","Impresión completa: luz apagada","Druck fertig: Licht aus"],"Slot %d salvato":["Slot %d saved","Emplacement %d enregistré","Ranura %d guardada","Slot %d gespeichert"],"Salvataggio slot %d: %s":["Saving slot %d: %s","Enregistrement emplacement %d : %s","Guardando ranura %d: %s","Slot %d speichern: %s"],"%s: non disponibile durante la stampa":["%s: not available while printing","%s : indisponible pendant l'impression","%s: no disponible durante la impresión","%s: während des Drucks nicht verfügbar"],"%s: %s":["%s: %s","%s : %s","%s: %s","%s: %s"],"il file è in stampa":["the file is printing","le fichier est en cours d'impression","el archivo se está imprimiendo","die Datei wird gedruckt"],"le cartelle non si possono eliminare":["folders cannot be deleted","les dossiers ne peuvent pas être supprimés","las carpetas no se pueden eliminar","Ordner können nicht gelöscht werden"],"Movimento %s":["Move %s","Déplacement %s","Movimiento %s","Bewegung %s"],"Homing %s":["Homing %s","Origine %s","Homing %s","Referenz %s"],"Velocità azione":["Speed","Vitesse","Velocidad","Geschwindigkeit"],"Ventola":["Fan","Ventilateur","Ventilador","Lüfter"],"Spegnimento luce":["Light off","Extinction lumière","Apagar luz","Licht aus"],"Elenco file":["File list","Liste fichiers","Lista archivos","Dateiliste"],"Dettagli file":["File details","Détails fichier","Detalles archivo","Dateidetails"],"Eliminazione":["Delete","Suppression","Eliminación","Löschen"],"Avvio stampa":["Start print","Démarrage impression","Inicio impresión","Druckstart"],"Temperatura":["Temperature","Température","Temperatura","Temperatur"],"Nessuna stampa":["No print","Aucune impression","Sin impresión","Kein Druck"],"Messa in pausa…":["Pausing…","Mise en pause…","Pausando…","Pausiert…"],"Arresto…":["Stopping…","Arrêt…","Deteniendo…","Stoppt…"],"Arrestata":["Stopped","Arrêtée","Detenida","Gestoppt"],"Completata":["Completed","Terminée","Completada","Abgeschlossen"],"Controllo file":["Checking file","Vérif. fichier","Comprobando archivo","Datei prüfen"],"Controllo stampante":["Checking printer","Vérif. imprimante","Comprobando impresora","Drucker prüfen"],"In stampa":["Printing","Impression","Imprimiendo","Druckt"],"Errore":["Error","Erreur","Error","Fehler"],"Preriscaldamento":["Preheating","Préchauffage","Precalentando","Vorheizen"],"Test risonanza":["Resonance test","Test de résonance","Prueba resonancia","Resonanztest"],"Livellamento completato":["Leveling done","Nivellement terminé","Nivelación lista","Nivellierung fertig"],"Preriscaldamento completato":["Preheat done","Préchauffage terminé","Precalentado listo","Vorheizen fertig"],"Homing completato":["Homing done","Origine terminée","Homing listo","Referenz fertig"],"Test risonanza completato":["Resonance test done","Test résonance terminé","Prueba resonancia lista","Resonanztest fertig"],"Interrotta (%d/%d layer)":["Stopped (%d/%d layers)","Interrompue (%d/%d couches)","Interrumpida (%d/%d capas)","Abgebrochen (%d/%d Schichten)"],"Errore (codice %d, %d/%d layer)":["Error (code %d, %d/%d layers)","Erreur (code %d, %d/%d couches)","Error (código %d, %d/%d capas)","Fehler (Code %d, %d/%d Schichten)"],"Non completata (stato %d, %d/%d layer)":["Not completed (state %d, %d/%d layers)","Non terminée (état %d, %d/%d couches)","No completada (estado %d, %d/%d capas)","Nicht fertig (Status %d, %d/%d Schichten)"]};
+const EXTRA_T = {
+  'Dashboard':['Dashboard','Tableau de bord','Panel','Dashboard'],
+  'File G-code':['G-code files','Fichiers G-code','Archivos G-code','G-Code-Dateien'],
+  'Cronologia':['History','Historique','Historial','Verlauf'],
+  'Console':['Console','Console','Consola','Konsole'],
+  'Impostazioni':['Settings','Paramètres','Ajustes','Einstellungen'],
+  'Stato stampa':['Print status','État d\'impression','Estado de impresión','Druckstatus'],
+  'Testina':['Toolhead','Tête','Cabezal','Druckkopf'],
+  'Varie':['Miscellaneous','Divers','Varios','Sonstiges'],
+  'Ugello':['Nozzle','Buse','Boquilla','Düse'],
+  'Camera':['Chamber','Chambre','Cámara','Bauraum'],
+  'Attuale':['Current','Actuel','Actual','Aktuell'],
+  'Obiettivo':['Target','Cible','Objetivo','Ziel'],
+  'Preriscalda':['Preheat','Préchauffer','Precalentar','Vorheizen'],
+  'Raffredda':['Cool down','Refroidir','Enfriar','Abkühlen'],
+  'Avanzamento':['Progress','Progression','Progreso','Fortschritt'],
+  'Trascorso':['Elapsed','Écoulé','Transcurrido','Vergangen'],
+  'Rimanente':['Remaining','Restant','Restante','Verbleibend'],
+  'Fine prevista':['ETA','Fin prévue','Fin estimada','Voraussichtl. Ende'],
+  'Stampante pronta':['Printer ready','Imprimante prête','Impresora lista','Drucker bereit'],
+  'Sfoglia file':['Browse files','Parcourir','Ver archivos','Dateien öffnen'],
+  'Nome':['Name','Nom','Nombre','Name'],
+  'Data':['Date','Date','Fecha','Datum'],
+  'Azioni':['Actions','Actions','Acciones','Aktionen'],
+  'Trascina qui i file G-code per caricarli':['Drop G-code files here to upload','Déposez les fichiers G-code ici','Suelta aquí los archivos G-code','G-Code-Dateien hier ablegen'],
+  'Cartella vuota':['Empty folder','Dossier vide','Carpeta vacía','Leerer Ordner'],
+  'Dettagli':['Details','Détails','Detalles','Details'],
+  'Stampe totali':['Total prints','Impressions totales','Impresiones totales','Drucke gesamt'],
+  'Completate':['Completed','Terminées','Completadas','Abgeschlossen'],
+  'Fallite':['Failed','Échouées','Fallidas','Fehlgeschlagen'],
+  'Tempo di stampa totale':['Total print time','Temps d\'impression total','Tiempo total de impresión','Gesamtdruckzeit'],
+  'Inizio':['Start','Début','Inicio','Start'],
+  'Durata':['Duration','Durée','Duración','Dauer'],
+  'Esito':['Result','Résultat','Resultado','Ergebnis'],
+  'Ristampa':['Reprint','Réimprimer','Reimprimir','Erneut drucken'],
+  'Nessun lavoro registrato.':['No jobs recorded.','Aucune tâche enregistrée.','No hay trabajos registrados.','Keine Aufträge vorhanden.'],
+  'Mappatura T → slot':['T → slot mapping','Correspondance T → slot','Asignación T → slot','T → Slot-Zuordnung'],
+  'Modalità edit':['Edit mode','Mode édition','Modo edición','Bearbeitungsmodus'],
+  'Per abilitare la modifica installa il servizio Canvas dall\'app CC Remote (Passa a modalità edit).':[
+    'To enable editing, install the Canvas service from the CC Remote app (Switch to edit mode).',
+    'Pour activer la modification, installez le service Canvas depuis l\'app CC Remote (Passer en mode édition).',
+    'Para habilitar la edición, instala el servicio Canvas desde la app CC Remote (Cambiar a modo edición).',
+    'Um die Bearbeitung zu aktivieren, installiere den Canvas-Dienst über die CC Remote App (In Bearbeitungsmodus wechseln).'],
+  'CFS non collegato':['CFS not connected','CFS non connecté','CFS no conectado','CFS nicht verbunden'],
+  'Mostra heartbeat':['Show heartbeat','Afficher heartbeat','Mostrar heartbeat','Heartbeat anzeigen'],
+  'Pulisci':['Clear','Effacer','Limpiar','Leeren'],
+  'Invia':['Send','Envoyer','Enviar','Senden'],
+  'Comandi sconosciuti possono bloccare il firmware: usa la console con cautela.':[
+    'Unknown commands may crash the firmware: use the console with care.',
+    'Des commandes inconnues peuvent planter le firmware : utilisez la console avec prudence.',
+    'Los comandos desconocidos pueden bloquear el firmware: usa la consola con cuidado.',
+    'Unbekannte Befehle können die Firmware abstürzen lassen: Konsole vorsichtig verwenden.'],
+  'Dati (JSON)':['Data (JSON)','Données (JSON)','Datos (JSON)','Daten (JSON)'],
+  'JSON non valido':['Invalid JSON','JSON invalide','JSON no válido','Ungültiges JSON'],
+  'Connessione':['Connection','Connexion','Conexión','Verbindung'],
+  'Riconnetti':['Reconnect','Reconnecter','Reconectar','Neu verbinden'],
+  'Aspetto':['Appearance','Apparence','Apariencia','Darstellung'],
+  'Tema':['Theme','Thème','Tema','Design'],
+  'Sistema':['System','Système','Sistema','System'],
+  'Scuro':['Dark','Sombre','Oscuro','Dunkel'],
+  'Chiaro':['Light','Clair','Claro','Hell'],
+  'Mostra webcam nella dashboard':['Show webcam on dashboard','Afficher la webcam sur le tableau de bord','Mostrar webcam en el panel','Webcam im Dashboard anzeigen'],
+  'Opzioni di stampa predefinite':['Default print options','Options d\'impression par défaut','Opciones de impresión predeterminadas','Standard-Druckoptionen'],
+  'Informazioni stampante':['Printer information','Informations imprimante','Información de la impresora','Druckerinformationen'],
+  'Nome macchina':['Machine name','Nom de la machine','Nombre de la máquina','Maschinenname'],
+  'Protocollo':['Protocol','Protocole','Protocolo','Protokoll'],
+  'Server Canvas':['Canvas server','Serveur Canvas','Servidor Canvas','Canvas-Server'],
+  'Raggiungibile':['Reachable','Joignable','Accesible','Erreichbar'],
+  'Non raggiungibile':['Unreachable','Injoignable','No accesible','Nicht erreichbar'],
+  'Caricamento %s… %d%%':['Uploading %s… %d%%','Envoi de %s… %d%%','Subiendo %s… %d%%','Lade %s hoch… %d%%'],
+  'Calcolo MD5…':['Computing MD5…','Calcul MD5…','Calculando MD5…','MD5 wird berechnet…'],
+  'Posizione':['Position','Position','Posición','Position'],
+  'Apri':['Open','Ouvrir','Abrir','Öffnen'],
+  'Caricato':['Loaded','Chargé','Cargado','Geladen'],
+  'Precaricato':['Pre-loaded','Préchargé','Precargado','Vorgeladen'],
+  'Stampa avviata':['Print started','Impression lancée','Impresión iniciada','Druck gestartet'],
+  'Eliminato: %s':['Deleted: %s','Supprimé : %s','Eliminado: %s','Gelöscht: %s'],
+  'Comando inviato':['Command sent','Commande envoyée','Comando enviado','Befehl gesendet'],
+  'Velocità di stampa':['Print speed','Vitesse d\'impression','Velocidad de impresión','Druckgeschwindigkeit'],
+  'Webcam disattivata':['Webcam disabled','Webcam désactivée','Webcam desactivada','Webcam deaktiviert'],
+  'Chiudi menu':['Close menu','Fermer le menu','Cerrar menú','Menü schließen'],
+  'Tema chiaro/scuro':['Light/dark theme','Thème clair/sombre','Tema claro/oscuro','Helles/dunkles Design'],
+  'Uscite':['Outputs','Sorties','Salidas','Ausgänge'],
+  'Disconnessa — riconnessione automatica…':['Disconnected — reconnecting…','Déconnectée — reconnexion…','Desconectada — reconectando…','Getrennt — verbinde neu…'],
+  'IP della stampante (vuoto = host di questa pagina)':['Printer IP (empty = this page\'s host)','IP de l\'imprimante (vide = hôte de cette page)','IP de la impresora (vacío = host de esta página)','Drucker-IP (leer = Host dieser Seite)'],
+  'Ultimo aggiornamento':['Last update','Dernière mise à jour','Última actualización','Letzte Aktualisierung'],
+  'Tutte le informazioni restano su questo browser.':['All settings stay in this browser.','Tous les réglages restent dans ce navigateur.','Todos los ajustes se quedan en este navegador.','Alle Einstellungen bleiben in diesem Browser.'],
+  'Caricamento in corso, attendi…':['Upload in progress, please wait…','Envoi en cours, patientez…','Subida en curso, espera…','Upload läuft, bitte warten…'],
+  'Spool':['Spool','Bobine','Bobina','Spule'],
+  'Nessun file':['No files','Aucun fichier','Sin archivos','Keine Dateien'],
+  'Cerca…':['Search…','Rechercher…','Buscar…','Suchen…'],
+  'Modifica disabilitata':['Editing disabled','Modification désactivée','Edición desactivada','Bearbeitung deaktiviert'],
+  'Trasferimento file':['File transfer','Transfert de fichier','Transferencia de archivo','Dateiübertragung'],
+  'Test':['Test','Test','Prueba','Test'],
+  'Autotest':['Self-test','Autotest','Autoprueba','Selbsttest'],
+  'Upload rifiutato: %s':['Upload rejected: %s','Envoi refusé : %s','Subida rechazada: %s','Upload abgelehnt: %s'],
+};
+const LANGS = [['it','Italiano'],['en','English'],['fr','Français'],['es','Español'],['de','Deutsch']];
+let lang = 'it';
+function tr(k) {
+  if (lang === 'it') return k;
+  const i = LANGS.findIndex(l => l[0] === lang) - 1;
+  const v = (EXTRA_T[k] || APP_T[k]);
+  return (v && v[i]) || k;
+}
+/** tr() + printf-style %s %d %.1f %% placeholders, like the app's tr("…").format(…). */
+function tf(k, ...a) {
+  let i = 0;
+  return tr(k).replace(/%(\.\d+)?([sdf%])/g, (m, p, c) => {
+    if (c === '%') return '%';
+    const v = a[i++];
+    if (c === 'd') return String(Math.round(v));
+    if (c === 'f') return Number(v).toFixed(p ? +p.slice(1) : 6);
+    return String(v);
+  });
+}
+
+// ====================================================================================
+// Icons (inline, stroke-based)
+// ====================================================================================
+const ICONS = {
+  dashboard:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  webcam:'<circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="3"/><path d="M8 21h8M12 17v4"/>',
+  files:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+  history:'<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/>',
+  spool:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  console:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+  settings:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  thermo:'<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 10v7"/>',
+  fan:'<circle cx="12" cy="12" r="2"/><path d="M12 10c-1-4 0-7 3-7 2.5 0 2.8 3.5-1 6M14 12c4-1 7 0 7 3 0 2.5-3.5 2.8-6-1M12 14c1 4 0 7-3 7-2.5 0-2.8-3.5 1-6M10 12c-4 1-7 0-7-3 0-2.5 3.5-2.8 6 1"/>',
+  bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+  play:'<path d="M7 4l13 8-13 8z"/>', pause:'<path d="M8 5v14M16 5v14"/>', stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.7L20 8"/><path d="M20 3v5h-5"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  up:'<path d="M12 19V5M5 12l7-7 7 7"/>', home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>', chevron:'<path d="M6 9l6 6 6-6"/>', close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  gauge:'<path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1 1 17 0"/>', move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  check:'<path d="M5 12l5 5 9-10"/>', send:'<path d="M4 12l16-8-6 16-3-7z"/>', alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>', auto:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  printer:'<path d="M5 3h14v18H5z"/><path d="M5 8h14M9 12h6M12 12v4"/>', link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+};
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+// ====================================================================================
+// Settings (per-browser)
+// ====================================================================================
+const LS = 'ccweb.';
+function lsGet(k, d) { try { const v = localStorage.getItem(LS + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+const cfg = {
+  ip: lsGet('ip', ''), canvasPort: lsGet('canvasPort', 8080), theme: lsGet('theme', 'auto'),
+  showWebcam: lsGet('showWebcam', true), autoLightOff: lsGet('autoLightOff', false),
+  printAutoLevel: lsGet('printAutoLevel', true), printTimelapse: lsGet('printTimelapse', false),
+  collapsed: lsGet('collapsed', {}),
+};
+function saveCfg(k, v) { cfg[k] = v; lsSet(k, v); }
+lang = lsGet('lang', (navigator.language || 'it').slice(0, 2));
+if (!LANGS.some(l => l[0] === lang)) lang = 'it';
+
+const printerIp = () => (cfg.ip || location.hostname || '').trim();
+function apiBase() {
+  const ip = printerIp();
+  const served = location.protocol.startsWith('http') && location.hostname === ip && String(location.port || '80') === String(cfg.canvasPort);
+  return served ? '' : `http://${ip}:${cfg.canvasPort}`;
+}
+
+// ====================================================================================
+// Protocol tables (from the Android app)
+// ====================================================================================
+const Cmd = { GET_STATUS:0, GET_ATTRIBUTES:1, START_PRINT:128, PAUSE_PRINT:129, STOP_PRINT:130, RESUME_PRINT:131,
+  FILE_LIST:258, DELETE_FILES:259, FILE_DETAILS:260, HISTORY:320, HISTORY_DETAILS:321, CANVAS_STATUS:324,
+  ENABLE_VIDEO:386, MOVE_AXES:401, HOME_AXES:402, SET_PARAMS:403 };
+const MACHINE = { 0:'Inattiva', 1:'In stampa', 2:'Trasferimento file', 3:'Test', 4:'Autotest' };
+const PRINT_LABEL = { 0:'Nessuna stampa', 1:'Homing', 5:'Messa in pausa…', 6:'In pausa', 7:'Arresto…', 8:'Arrestata',
+  9:'Completata', 10:'Controllo file', 11:'Controllo stampante', 12:'Ripresa…', 13:'In stampa', 14:'Errore',
+  15:'Livellamento automatico', 16:'Preriscaldamento', 17:'Test risonanza', 18:'Avvio stampa', 19:'Livellamento completato',
+  20:'Preriscaldamento completato', 21:'Homing completato', 22:'Test risonanza completato' };
+const printLabel = c => PRINT_LABEL[c] !== undefined ? tr(PRINT_LABEL[c]) : 'Stato ' + c;
+const SPEED_MODES = [[50,'Silenziosa'],[100,'Normale'],[130,'Sport'],[160,'Ludicrous']];
+const STEPS = [0.1, 1, 10, 50];
+const PRESETS = [['PLA',210,60],['PETG',240,80],['ABS',260,100],['TPU',230,50]];
+
+// ---- Canvas materials (mirror of canvas/Canvas.kt) ----
+const BRANDS = [[0,'ELEGOO'],[1,'Generic'],[3,'---']];
+const TYPES = {0:'PLA',1:'PETG',2:'ABS',3:'TPU',4:'PA',5:'CPE',6:'PC',7:'PVA',8:'ASA',9:'BVOH',10:'EVA',11:'HIPS',12:'PP',13:'PPA',14:'PPS',15:'---'};
+const TYPE_NONE = 15, SUB_NONE = 65535;
+const GENERIC_ONLY = new Set([5,7,9,10,11,12,13,14]);
+const SUBCLASSES = {
+  0:[[0x0000,'PLA'],[0x0001,'PLA+'],[0x0002,'PLA PRO'],[0x0003,'PLA Silk'],[0x0004,'PLA-CF'],[0x0005,'PLA Carbon',[1]],[0x0006,'PLA Matte'],[0x0007,'PLA Fluo',[1]],[0x0008,'PLA Wood'],[0x0009,'PLA Basic'],[0x000A,'RAPID PLA+'],[0x000B,'PLA Marble'],[0x000C,'PLA Galaxy'],[0x000D,'PLA Red Copper'],[0x000E,'PLA Sparkle',[1]]],
+  1:[[0x0100,'PETG'],[0x0101,'PETG-CF'],[0x0102,'PETG-GF'],[0x0103,'PETG PRO'],[0x0104,'PETG Translucent'],[0x0105,'RAPID PETG']],
+  2:[[0x0200,'ABS'],[0x0201,'ABS-GF',[1]]],
+  3:[[0x0300,'TPU',[1]],[0x0301,'TPU 95A'],[0x0302,'RAPID TPU 95A']],
+  4:[[0x0400,'PA',[1]],[0x0401,'PA-CF',[1]],[0x0402,'PAHT-CF',[0]],[0x0403,'PA6',[1]],[0x0404,'PA6-CF',[1]],[0x0405,'PA12',[1]],[0x0406,'PA12-CF',[1]]],
+  5:[[0x0500,'CPE',[1]]], 6:[[0x0600,'PC'],[0x0601,'PCTG',[1]],[0x0602,'PC-FR']], 7:[[0x0700,'PVA',[1]]],
+  8:[[0x0800,'ASA'],[0x0801,'ASA-CF',[1]]], 9:[[0x0900,'BVOH',[1]]], 10:[[0x0A00,'EVA',[1]]], 11:[[0x0B00,'HIPS',[1]]],
+  12:[[0x0C00,'PP',[1]],[0x0C01,'PP-CF',[1]],[0x0C02,'PP-GF',[1]]], 13:[[0x0D00,'PPA',[1]],[0x0D01,'PPA-CF',[1]],[0x0D02,'PPA-GF',[1]]],
+  14:[[0x0E00,'PPS',[1]],[0x0E01,'PPS-CF',[1]]],
+};
+const PRESET_COLORS = ['#000000','#BCBCBC','#898989','#AF7832','#D2C5A3','#FCEBD7','#F88D36','#7C4C00','#F72221','#F95D77','#D4B1DD','#F32FF8','#A03BF7','#433089','#2850DF','#48A7FA','#74D9F3','#0BE2A0','#0B6283','#077747','#09CC3A','#DBF47A','#FFF242','#FFFFFF'];
+const DEFAULT_TEMPS = {
+  0:{0:[190,230],1:[230,260],2:[240,280],3:[220,240],4:[280,320],6:[260,290],8:[240,280]},
+  1:{0:[190,230],1:[230,260],2:[240,280],3:[220,240],4:[260,290],5:[220,250],6:[260,290],7:[180,210],8:[240,280],9:[190,210],10:[180,220],11:[220,250],12:[210,250],13:[290,310],14:[330,340]},
+};
+const SUB_TEMP_OVR = {
+  0:{0x0004:[210,240],0x0101:[240,270],0x0102:[240,270]},
+  1:{0x0004:[210,240],0x0101:[240,270],0x0102:[240,270],0x0401:[260,300],0x0402:[280,320],0x0404:[270,310],0x0405:[240,270],0x0C01:[220,260],0x0C02:[230,250],0x0D01:[300,320],0x0E01:[340,360]},
+};
+function normSub(type, raw) {
+  if (raw === undefined || raw === null || raw === SUB_NONE) return SUB_NONE;
+  if ((raw >> 8) === type) return raw;
+  return (type << 8) | raw;
+}
+function subName(type, raw) {
+  const c = normSub(type, raw);
+  if (c === SUB_NONE) return '---';
+  const e = (SUBCLASSES[type] || []).find(s => s[0] === c);
+  return e ? e[1] : '0x' + c.toString(16).padStart(4, '0');
+}
+const subsFor = (type, brand) => (SUBCLASSES[type] || []).filter(s => !s[2] || s[2].includes(brand));
+const typesFor = brand => Object.keys(TYPES).map(Number).filter(t => t === TYPE_NONE || !(brand === 0 && GENERIC_ONLY.has(t)));
+const defTemps = (type, brand, sub) => (SUB_TEMP_OVR[brand] || {})[sub] || (DEFAULT_TEMPS[brand] || {})[type] || null;
+const pcToHex = pc => (!pc || String(pc).length < 6) ? '#808080' : '#' + String(pc).replace(/^#/, '').slice(-6);
+const hexToPc = hex => '0x00' + hex.replace('#', '').toUpperCase();
+
+// ====================================================================================
+// Helpers
+// ====================================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const baseName = p => String(p || '').split('/').pop();
+function fmtDur(sec) {
+  sec = Math.round(sec || 0);
+  if (sec <= 0) return '--';
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+function fmtDate(epochSec) {
+  if (!epochSec || epochSec <= 0) return '--';
+  return new Date(epochSec * 1000).toLocaleString(lang, { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+function fmtSize(b) {
+  if (!b) return '--';
+  if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+  if (b >= 1024) return Math.round(b / 1024) + ' KB';
+  return b + ' B';
+}
+const fmtT = v => (v === undefined || v === null || isNaN(v)) ? '--' : Number(v).toFixed(1);
+const thumbUrl = name => `http://${printerIp()}/thumbnail/${encodeURIComponent(baseName(name))}.png`;
+function absUrl(u) {
+  if (!u) return '';
+  if (/^https?:/.test(u)) return u;
+  if (u.startsWith('/')) return `http://${printerIp()}${u}`;
+  return 'http://' + u;
+}
+function toast(msg, kind = '') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind;
+  t.textContent = msg;
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), kind === 'err' ? 6000 : 3500);
+}
+
+function modal({ title, body, actions = [], wide = false, onClose }) {
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal ${wide ? 'wide' : ''}">
+      <div class="modal-head"><span class="grow">${title}</span><button class="icon-btn" data-x>${ic('close')}</button></div>
+      <div class="modal-body">${body}</div>
+      ${actions.length ? '<div class="modal-foot"></div>' : ''}
+    </div>`;
+  const close = () => { bg.remove(); onClose && onClose(); };
+  bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  bg.querySelector('[data-x]').onclick = close;
+  const foot = bg.querySelector('.modal-foot');
+  actions.forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'btn ' + (a.cls || '');
+    b.innerHTML = a.label;
+    b.onclick = async () => { if (a.onClick) { const keep = await a.onClick(bg); if (keep === true) return; } close(); };
+    foot.appendChild(b);
+  });
+  document.body.appendChild(bg);
+  return { el: bg, close };
+}
+function confirmBox(title, text, okLabel, okCls = 'primary') {
+  return new Promise(res => {
+    let done = false;
+    modal({ title, body: `<div>${esc(text)}</div>`, onClose: () => { if (!done) res(false); },
+      actions: [{ label: tr('Annulla'), cls: 'ghost' }, { label: okLabel, cls: okCls, onClick: () => { done = true; res(true); } }] });
+  });
+}
+
+// ====================================================================================
+// SDCP client (ws://IP:3030/websocket) — requests strictly one at a time, like the app
+// ====================================================================================
+const S = {
+  conn: 'off', mb: lsGet('mainboard', ''), attrs: null, lastStatusAt: 0,
+  st: { machine: -1, nozzle: 0, nozzleT: 0, bed: 0, bedT: 0, box: 0, boxT: 0, coords: '', zoff: 0,
+        fans: { model: 0, aux: 0, box: 0 }, light: false, ams: false, plate: -1,
+        print: { status: 0, filename: '', taskId: '', layer: 0, layers: 0, ticks: 0, total: 0, progress: 0, speed: 100 } },
+  trays: [], canvas: null, canvasUp: null,
+  files: [], path: '/local', details: {}, history: [], histLoaded: false, histLoading: false,
+  temps: [], log: [], videoUrl: '', upload: null, motionBusy: false,
+};
+let ws = null, wsTimer = null, hbTimer = null, chain = Promise.resolve();
+const pending = new Map();
+
+function logMsg(dir, text, hb) {
+  S.log.push({ t: new Date(), dir, text, hb });
+  if (S.log.length > 400) S.log.shift();
+  if (route === 'console') appendLog(S.log[S.log.length - 1]);
+}
+
+function connect() {
+  clearTimeout(wsTimer); clearInterval(hbTimer);
+  if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} ws = null; }
+  pending.forEach(p => p.reject(new Error(tr('Disconnessa')))); pending.clear();
+  chain = Promise.resolve();
+  const ip = printerIp();
+  if (!ip) { setConn('off'); return; }
+  setConn('connecting');
+  try { ws = new WebSocket(`ws://${ip}:3030/websocket`); }
+  catch (e) { setConn('off'); wsTimer = setTimeout(connect, 3000); return; }
+  const sock = ws;
+  sock.onopen = () => {
+    setConn('on');
+    request(Cmd.GET_ATTRIBUTES).catch(() => {});
+    request(Cmd.GET_STATUS, {}, 8000, true).catch(() => {});
+    hbTimer = setInterval(heartbeat, 2000);
+    afterConnect();
+  };
+  sock.onmessage = e => handle(e.data);
+  sock.onclose = () => {
+    if (sock !== ws) return;
+    clearInterval(hbTimer);
+    pending.forEach(p => p.reject(new Error(tr('Disconnessa')))); pending.clear();
+    setConn('off');
+    wsTimer = setTimeout(connect, 3000);
+  };
+  sock.onerror = () => {};
+}
+
+let hbBusy = false;
+function heartbeat() {
+  if (hbBusy || S.conn !== 'on') return;
+  hbBusy = true;
+  request(Cmd.GET_STATUS, {}, 8000, true).catch(() => {}).finally(() => { hbBusy = false; });
+}
+
+function handle(text) {
+  if (text === 'pong') return;
+  let m; try { m = JSON.parse(text); } catch (e) { return; }
+  const topic = m.Topic || '';
+  if (m.MainboardID) setMb(m.MainboardID);
+  if (topic.startsWith('sdcp/status/') || m.Status) {
+    logMsg('in', text, true);
+    if (m.Status) { S.lastStatusAt = Date.now(); parseStatus(m.Status); }
+    return;
+  }
+  if (topic.startsWith('sdcp/attributes/') || m.Attributes) {
+    logMsg('in', text, false);
+    if (m.Attributes) { S.attrs = m.Attributes; if (m.Attributes.MainboardID) setMb(m.Attributes.MainboardID); renderShell(); }
+    return;
+  }
+  const d = m.Data;
+  if (d && d.RequestID) {
+    const p = pending.get(d.RequestID);
+    logMsg('in', text, p ? p.hb : false);
+    if (d.MainboardID) setMb(d.MainboardID);
+    if (p) { pending.delete(d.RequestID); p.resolve(d.Data || {}); }
+    return;
+  }
+  logMsg('in', text, false);
+}
+function setMb(id) { if (id && id !== S.mb) { S.mb = id; lsSet('mainboard', id); } }
+
+function request(cmd, data = {}, timeoutMs = 8000, hb = false) {
+  const p = chain.then(() => requestLocked(cmd, data, timeoutMs, hb));
+  chain = p.catch(() => {});
+  return p;
+}
+function requestLocked(cmd, data, timeoutMs, hb) {
+  return new Promise((resolve, reject) => {
+    if (!ws || ws.readyState !== 1) return reject(new Error(tr('Disconnessa')));
+    let id = ''; for (let i = 0; i < 16; i++) id += Math.floor(Math.random() * 16).toString(16);
+    const env = { Id: S.mb, Data: { Cmd: cmd, Data: data, RequestID: id, MainboardID: S.mb, TimeStamp: Date.now(), From: 1 }, Topic: 'sdcp/request/' + S.mb };
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error('Timeout (Cmd ' + cmd + ')')); }, timeoutMs);
+    pending.set(id, {
+      hb,
+      resolve: r => { clearTimeout(timer); const ack = r.Ack || 0; ack ? reject(new Error(`Cmd ${cmd} Ack=${ack}`)) : resolve(r); },
+      reject: e => { clearTimeout(timer); reject(e); },
+    });
+    const txt = JSON.stringify(env);
+    logMsg('out', txt, hb);
+    ws.send(txt);
+  });
+}
+/** Runs a printer command, reporting errors as a toast (like the app's vm.act). */
+async function act(label, fn) {
+  try { return await fn(); }
+  catch (e) { toast(tf('%s: %s', tr(label), e.message || e), 'err'); }
+}
+
+function parseStatus(s) {
+  const st = S.st, p = st.print;
+  const cur = s.CurrentStatus || s.CurrenStatus;
+  if (Array.isArray(cur) && cur.length) st.machine = cur[0];
+  const num = (v, d) => (v === undefined || v === null || isNaN(+v)) ? d : +v;
+  st.nozzle = num(s.TempOfNozzle, st.nozzle); st.nozzleT = num(s.TempTargetNozzle, st.nozzleT);
+  st.bed = num(s.TempOfHotbed, st.bed); st.bedT = num(s.TempTargetHotbed, st.bedT);
+  st.box = num(s.TempOfBox, st.box); st.boxT = num(s.TempTargetBox, st.boxT);
+  if (s.CurrenCoord !== undefined) st.coords = s.CurrenCoord;
+  st.zoff = num(s.ZOffset, st.zoff);
+  if (s.CurrentFanSpeed) { const f = s.CurrentFanSpeed; st.fans = { model: num(f.ModelFan, st.fans.model), aux: num(f.AuxiliaryFan, st.fans.aux), box: num(f.BoxFan, st.fans.box) }; }
+  if (s.LightStatus) st.light = num(s.LightStatus.SecondLight, st.light ? 1 : 0) !== 0;
+  const wasAms = st.ams;
+  if (s.AmsConnectStatus !== undefined) st.ams = !!+s.AmsConnectStatus;
+  st.plate = num(s.PlatFormType, st.plate);
+  const prevStatus = p.status;
+  if (s.PrintInfo) {
+    const i = s.PrintInfo;
+    p.status = num(i.Status, p.status); p.filename = i.Filename ?? p.filename; p.taskId = i.TaskId ?? p.taskId;
+    p.layer = num(i.CurrentLayer, p.layer); p.layers = num(i.TotalLayer, p.layers);
+    p.ticks = num(i.CurrentTicks, p.ticks); p.total = num(i.TotalTicks, p.total);
+    p.progress = num(i.Progress, p.progress); p.speed = num(i.PrintSpeedPct, p.speed);
+  }
+  // temperature history for the chart (one sample per status frame, ~2 s)
+  S.temps.push({ t: Date.now(), n: st.nozzle, nt: st.nozzleT, b: st.bed, bt: st.bedT, c: st.box });
+  const cutoff = Date.now() - 15 * 60 * 1000;
+  while (S.temps.length && S.temps[0].t < cutoff) S.temps.shift();
+  // end-of-print actions (only while this page is open)
+  if (prevStatus !== 9 && prevStatus !== 0 && p.status === 9 && S.st.machine !== -1) {
+    if (cfg.autoLightOff && st.light) { act('Spegnimento luce', () => setLight(false)).then(() => toast(tr('Stampa completata: luce spenta'))); }
+    S.histLoaded = false;
+  }
+  if (st.ams && !wasAms) loadTrays();
+  update();
+}
+const isActive = () => ![0, 8, 9].includes(S.st.print.status);
+const isPaused = () => [5, 6].includes(S.st.print.status);
+function percent() {
+  const p = S.st.print;
+  let v = p.status === 9 ? 100 : p.progress > 0 ? p.progress : p.total > 0 ? 100 * p.ticks / p.total : p.layers > 0 ? 100 * p.layer / p.layers : 0;
+  return Math.max(0, Math.min(100, v));
+}
+function xyz() {
+  const a = String(S.st.coords || '').split(',').map(v => parseFloat(v));
+  return a.length === 3 && a.every(v => !isNaN(v)) ? a : null;
+}
+
+// ---- High-level commands ----
+const setParams = d => request(Cmd.SET_PARAMS, d);
+const setNozzle = t => setParams({ TempTargetNozzle: t });
+const setBed = t => setParams({ TempTargetHotbed: t });
+const setSpeed = pct => setParams({ PrintSpeedPct: pct });
+const setFan = (fan, pct) => setParams({ TargetFanSpeed: { [fan]: Math.max(0, Math.min(100, Math.round(pct))) } });
+const setLight = on => setParams({ LightStatus: { SecondLight: on ? 1 : 0, RgbLight: [0, 0, 0] } });
+async function startPrint(path, { autoLevel, timelapse, plate, trayId }) {
+  const i = path.lastIndexOf('/');
+  const dir = i > 0 ? path.slice(0, i) : '/local';
+  const name = i >= 0 ? path.slice(i + 1) : path;
+  // The firmware freezes on a partial payload: every field below is required.
+  await request(Cmd.START_PRINT, {
+    Filename: name, StartLayer: 0, Calibration_switch: autoLevel ? 1 : 0, PrintPlatformType: plate,
+    Tlp_Switch: timelapse ? 1 : 0, slot_map: trayId === null || trayId === undefined ? [] : [{ t: 0, canvas_id: 0, tray_id: trayId }],
+    path_prefix: dir,
+  });
+}
+async function motion(label, fn) {
+  if (S.motionBusy) return;
+  if (isActive()) { toast(tf('%s: non disponibile durante la stampa', label), 'err'); return; }
+  S.motionBusy = true; update();
+  try { await fn(); await request(Cmd.GET_STATUS, {}, 8000, true); }
+  catch (e) { toast(tf('%s: %s', label, e.message), 'err'); }
+  S.motionBusy = false; update();
+}
+const jog = (axis, step) => motion(tf('Movimento %s', axis), () => request(Cmd.MOVE_AXES, { Axis: axis, Step: step }));
+const home = axes => motion(tf('Homing %s', axes), () => request(Cmd.HOME_AXES, { Axis: axes }, 60000));
+
+async function loadTrays() {
+  if (S.conn !== 'on') return;
+  try {
+    const d = await request(Cmd.CANVAS_STATUS, {}, 8000, true);
+    const list = (d.canvas_list && d.canvas_list[0] && d.canvas_list[0].tray_list) || [];
+    S.trays = list.filter(t => t.tray_id >= 0).map(t => ({ id: t.tray_id, status: t.status || 0, type: t.filament_type || '', name: t.filament_name || '', color: t.filament_color || '' }));
+    update(true);
+  } catch (e) {}
+}
+async function loadFiles(path = S.path) {
+  return act('Elenco file', async () => {
+    const d = await request(Cmd.FILE_LIST, { Url: path });
+    const arr = d.FileList || [];
+    S.path = path;
+    S.files = arr.map(o => ({ name: o.name, folder: (o.type ?? 1) === 0, size: o.FileSize || o.usedSize || 0, time: o.CreateTime || 0, layers: o.TotalLayers || 0 }))
+      .sort((a, b) => (a.folder === b.folder ? baseName(a.name).toLowerCase().localeCompare(baseName(b.name).toLowerCase()) : a.folder ? -1 : 1));
+    if (route === 'files') renderPage();
+    loadDetailsAll();
+  });
+}
+let detailsRun = 0;
+async function loadDetailsAll() {
+  // Cmd 260 for every file: it is what makes the printer generate each thumbnail.
+  const run = ++detailsRun;
+  for (const f of S.files) {
+    if (run !== detailsRun) return;
+    if (f.folder || S.details[f.name]) continue;
+    try { await fileDetails(f.name); } catch (e) {}
+  }
+}
+async function fileDetails(name) {
+  const d = await request(Cmd.FILE_DETAILS, { Url: name }, 8000, true);
+  const f = d.FileInfo || {};
+  S.details[name] = { thumb: f.Thumbnail || '', est: f.EstTime || 0, weight: f.EstWeight || 0, layers: f.TotalLayers || 0 };
+  if (route === 'files') patchFileRow(name);
+  return S.details[name];
+}
+async function loadHistory(force = false) {
+  if (S.histLoading || (!force && S.histLoaded)) return;
+  S.histLoading = true; if (route === 'history') renderPage();
+  try {
+    const ids = (await request(Cmd.HISTORY)).HistoryData || [];
+    const all = ids.slice(0, 80);
+    const out = [];
+    for (let i = 0; i < all.length; i += 10) {
+      const d = await request(Cmd.HISTORY_DETAILS, { Id: all.slice(i, i + 10) });
+      (d.HistoryDetailList || []).forEach(o => out.push({
+        taskId: o.TaskId, name: o.TaskName || '', begin: o.BeginTime || 0, end: o.EndTime || 0, status: o.TaskStatus || 0,
+        printed: o.AlreadyPrintLayer || 0, layers: (o.SliceInformation && o.SliceInformation.total_layer_numbers) || 0,
+        err: o.ErrorStatusReason || 0, thumb: o.Thumbnail || '',
+      }));
+    }
+    out.sort((a, b) => b.begin - a.begin);
+    S.history = out; S.histLoaded = true;
+  } catch (e) { toast(tf('Cronologia: %s', e.message), 'err'); }
+  S.histLoading = false;
+  if (route === 'history' || route === 'files') renderPage();
+}
+const histOk = h => h.status === 1 && h.err === 0;
+function histOutcome(h) {
+  if (histOk(h)) return tr('Completata');
+  if (h.status === 3) return tf('Interrotta (%d/%d layer)', h.printed, h.layers);
+  if (h.err !== 0) return tf('Errore (codice %d, %d/%d layer)', h.err, h.printed, h.layers);
+  return tf('Non completata (stato %d, %d/%d layer)', h.status, h.printed, h.layers);
+}
+const sameFile = (a, b) => a === b || baseName(a) === baseName(b);
+
+async function enableVideo() {
+  try {
+    const d = await request(Cmd.ENABLE_VIDEO, { Enable: 1 });
+    const u = d.VideoUrl || '';
+    S.videoUrl = !u ? `http://${printerIp()}:3031/video` : u.startsWith('http') ? u : 'http://' + u;
+  } catch (e) { S.videoUrl = `http://${printerIp()}:3031/video`; }
+  return S.videoUrl;
+}
+
+// ---- Canvas REST (canvas_server.py on :8080) ----
+async function api(path, opts = {}) {
+  const ctl = new AbortController();
+  const tm = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(apiBase() + path, { ...opts, signal: ctl.signal, cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    return j;
+  } finally { clearTimeout(tm); }
+}
+async function loadCanvas() {
+  try {
+    const j = await api('/api/filament');
+    S.canvas = j; S.canvasUp = true;
+  } catch (e) { if (S.canvasUp !== true) S.canvasUp = false; }
+  update(true);
+}
+
+async function afterConnect() {
+  loadTrays();
+  if (route === 'files') loadFiles();
+  if (route === 'history') loadHistory();
+  if (route === 'canvas') loadCanvas(true);
+}
+
+// ====================================================================================
+// Upload (POST /uploadFile/upload in 1 MB chunks, via canvas_server proxy)
+// ====================================================================================
+class MD5 {
+  constructor() { this.h = new Int32Array([0x67452301, 0xefcdab89 | 0, 0x98badcfe | 0, 0x10325476]); this.buf = new Uint8Array(64); this.bl = 0; this.len = 0; }
+  static init() {
+    if (MD5.K) return;
+    MD5.K = new Int32Array(64);
+    for (let i = 0; i < 64; i++) MD5.K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+    MD5.R = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  }
+  _block(b, o) {
+    const K = MD5.K, R = MD5.R, M = this.M || (this.M = new Int32Array(16));
+    for (let i = 0; i < 16; i++) { const j = o + i * 4; M[i] = b[j] | (b[j + 1] << 8) | (b[j + 2] << 16) | (b[j + 3] << 24); }
+    let a = this.h[0], bb = this.h[1], c = this.h[2], d = this.h[3];
+    for (let i = 0; i < 64; i++) {
+      let f, g;
+      if (i < 16) { f = (bb & c) | (~bb & d); g = i; }
+      else if (i < 32) { f = (d & bb) | (~d & c); g = (5 * i + 1) % 16; }
+      else if (i < 48) { f = bb ^ c ^ d; g = (3 * i + 5) % 16; }
+      else { f = c ^ (bb | ~d); g = (7 * i) % 16; }
+      const tmp = d; d = c; c = bb;
+      const x = (a + f + K[i] + M[g]) | 0;
+      bb = (bb + ((x << R[i]) | (x >>> (32 - R[i])))) | 0;
+      a = tmp;
+    }
+    this.h[0] += a; this.h[1] += bb; this.h[2] += c; this.h[3] += d;
+  }
+  update(data) {
+    MD5.init();
+    let i = 0; this.len += data.length;
+    if (this.bl) {
+      while (this.bl < 64 && i < data.length) this.buf[this.bl++] = data[i++];
+      if (this.bl === 64) { this._block(this.buf, 0); this.bl = 0; }
+    }
+    for (; i + 64 <= data.length; i += 64) this._block(data, i);
+    while (i < data.length) this.buf[this.bl++] = data[i++];
+  }
+  hex() {
+    const bits = this.len * 8, n = (this.bl < 56 ? 64 : 128) - this.bl;
+    const pad = new Uint8Array(n); pad[0] = 0x80;
+    const lo = bits >>> 0, hi = Math.floor(bits / 4294967296);
+    for (let j = 0; j < 4; j++) { pad[n - 8 + j] = (lo >>> (8 * j)) & 255; pad[n - 4 + j] = (hi >>> (8 * j)) & 255; }
+    this.update(pad);
+    let s = '';
+    for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) s += ((this.h[j] >>> (8 * k)) & 255).toString(16).padStart(2, '0');
+    return s;
+  }
+}
+async function md5File(file, onProg) {
+  const h = new MD5(), step = 4 * 1024 * 1024;
+  for (let o = 0; o < file.size; o += step) {
+    h.update(new Uint8Array(await file.slice(o, o + step).arrayBuffer()));
+    onProg && onProg(Math.min(1, (o + step) / file.size));
+  }
+  return h.hex();
+}
+async function uploadFiles(list) {
+  if (S.upload) { toast(tr('Caricamento in corso, attendi…')); return; }
+  for (const file of list) {
+    try {
+      S.upload = { name: file.name, p: 0, phase: 'md5' }; renderUpload();
+      const md5 = await md5File(file, p => { S.upload.p = p; renderUpload(); });
+      S.upload.phase = 'up'; S.upload.p = 0; renderUpload();
+      const uuid = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+      const chunk = 1024 * 1024;
+      const viaProxy = S.canvasUp === true;
+      for (let off = 0; off < file.size || (file.size === 0 && off === 0); off += chunk) {
+        const fd = new FormData();
+        fd.append('S-File-MD5', md5); fd.append('Check', '1'); fd.append('Offset', String(off));
+        fd.append('Uuid', uuid); fd.append('TotalSize', String(file.size));
+        fd.append('File', file.slice(off, off + chunk), file.name);
+        if (viaProxy) {
+          const r = await fetch(apiBase() + '/api/upload', { method: 'POST', body: fd });
+          const text = await r.text();
+          if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + text);
+          let code = ''; try { code = JSON.parse(text).code || ''; } catch (e) {}
+          if (code && code !== '000000') throw new Error(tf('Upload rifiutato: %s', text));
+        } else {
+          // No Canvas server: talk to the printer directly (response is opaque without CORS).
+          await fetch(`http://${printerIp()}/uploadFile/upload`, { method: 'POST', body: fd, mode: 'no-cors' });
+        }
+        S.upload.p = Math.min(1, (off + chunk) / Math.max(1, file.size)); renderUpload();
+        if (file.size === 0) break;
+      }
+      toast(tf('Caricato: %s', file.name), 'ok');
+    } catch (e) { toast(tf('Upload: %s', e.message || e), 'err'); }
+  }
+  S.upload = null; renderUpload();
+  loadFiles();
+}
+
+// ====================================================================================
+// Shell (top bar + sidebar)
+// ====================================================================================
+const ROUTES = [
+  ['dashboard', 'dashboard', 'Dashboard'], ['webcam', 'webcam', 'Webcam'], ['files', 'files', 'File G-code'],
+  ['history', 'history', 'Cronologia'], ['canvas', 'spool', 'Canvas'], ['console', 'console', 'Console'], ['settings', 'settings', 'Impostazioni'],
+];
+let route = 'dashboard';
+
+function applyTheme() {
+  if (cfg.theme === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', cfg.theme);
+}
+function renderShell() {
+  document.documentElement.lang = lang;
+  $('menuBtn').innerHTML = ic('menu');
+  $('langSel').innerHTML = LANGS.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${c.toUpperCase()}</option>`).join('');
+  $('themeBtn').innerHTML = ic(cfg.theme === 'dark' ? 'moon' : cfg.theme === 'light' ? 'sun' : 'auto');
+  $('themeBtn').title = tr('Tema chiaro/scuro');
+  $('nav').innerHTML = ROUTES.map(([r, i, l]) => `<a href="#/${r}" class="${route === r ? 'active' : ''}">${ic(i)}<span>${tr(l)}</span>${r === 'canvas' && S.st.ams ? '' : ''}</a>`).join('');
+  const a = S.attrs || {};
+  const name = a.Name || a.MachineName || 'Centauri Carbon';
+  $('brandSub').textContent = name;
+  $('topPrinter').textContent = printerIp() ? `${name} · ${printerIp()}` : name;
+  $('sideFoot').innerHTML = [a.MachineName, a.FirmwareVersion && 'FW ' + a.FirmwareVersion, 'CC Remote Web'].filter(Boolean).map(esc).join('<br>');
+  document.title = `CC Remote · ${name}`;
+  updateTop();
+}
+function updateTop() {
+  const c = $('connChip');
+  c.className = 'chip ' + (S.conn === 'on' ? 'ok' : S.conn === 'connecting' ? 'warn' : 'err');
+  c.lastElementChild.textContent = S.conn === 'on' ? tr('Connessa') : S.conn === 'connecting' ? tr('Connessione…') : tr('Disconnessa');
+  const j = $('jobChip');
+  if (S.conn === 'on' && isActive()) {
+    j.className = 'chip ' + (isPaused() ? 'warn' : S.st.print.status === 14 ? 'err' : 'acc');
+    j.textContent = `${printLabel(S.st.print.status)} · ${percent().toFixed(0)}%`;
+  } else j.className = 'chip hidden';
+  const lb = $('lightBtn');
+  lb.innerHTML = ic('bulb'); lb.classList.toggle('on', S.st.light); lb.disabled = S.conn !== 'on'; lb.title = tr('Luce');
+}
+function setConn(s) {
+  S.conn = s; updateTop();
+  if (s !== 'on') S.videoUrl = '';
+  update(true);
+}
+
+// ====================================================================================
+// Pages
+// ====================================================================================
+function panel(id, icon, title, body, tools = '', bodyCls = '') {
+  const col = cfg.collapsed[id] ? ' collapsed' : '';
+  return `<section class="panel${col}" data-panel="${id}">
+    <div class="panel-head"><div class="title">${ic(icon)}<span>${title}</span></div>
+      <div class="tools">${tools}<button class="icon-btn collapse" data-collapse="${id}">${ic('chevron')}</button></div></div>
+    <div class="panel-body ${bodyCls}">${body}</div></section>`;
+}
+function connBanner() {
+  if (S.conn === 'on') return '';
+  return `<div class="conn-banner">${ic('alert')}<span class="grow">${printerIp() ? tr('Disconnessa — riconnessione automatica…') + ' (ws://' + esc(printerIp()) + ':3030)' : tr('IP della stampante (vuoto = host di questa pagina)')}</span>
+    <a class="btn sm" href="#/settings">${tr('Impostazioni')}</a></div>`;
+}
+
+let dashKey = '';
+function renderPage() {
+  stopCam();
+  const m = $('main');
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#/' + route));
+  const pages = { dashboard: pageDashboard, webcam: pageWebcam, files: pageFiles, history: pageHistory, canvas: pageCanvas, console: pageConsole, settings: pageSettings };
+  m.innerHTML = (pages[route] || pageDashboard)();
+  dashKey = structKey();
+  bindPage();
+  update();
+  if ((route === 'dashboard' && cfg.showWebcam && !cfg.collapsed.webcam) || route === 'webcam') startCam();
+}
+function structKey() { return [route, lang, S.conn, isActive(), S.st.ams, cfg.showWebcam, S.canvasUp].join('|'); }
+
+// ---------- Dashboard ----------
+function pageDashboard() {
+  const left = [statusPanel(), cfg.showWebcam ? webcamPanel(false) : '', toolheadPanel()].join('');
+  const right = [tempsPanel(), miscPanel(), S.st.ams ? canvasMiniPanel() : ''].join('');
+  return connBanner() + `<div class="dash"><div class="col">${left}</div><div class="col">${right}</div></div>`;
+}
+function statusPanel() {
+  const active = isActive();
+  const p = S.st.print;
+  const body = active || p.status === 9 ? `
+    <div class="job">
+      <div class="thumb" id="jobThumb">${ic('printer', 'lg')}</div>
+      <div class="job-info">
+        <div class="job-name" id="jobName"></div>
+        <div class="job-state"><span class="chip" id="jobState"></span></div>
+        <div class="progress"><div id="jobBar"></div></div>
+        <div class="job-actions" id="jobActions"></div>
+      </div>
+    </div>` : `
+    <div class="job">
+      <div class="thumb">${ic('printer', 'lg')}</div>
+      <div class="job-info">
+        <div class="job-name" id="idleTitle">${tr('Stampante pronta')}</div>
+        <div class="muted" id="idleSub" style="margin-top:4px"></div>
+        <div class="job-actions"><a class="btn primary" href="#/files">${ic('files', 'sm')}${tr('Sfoglia file')}</a></div>
+      </div>
+    </div>`;
+  const stats = active || p.status === 9 ? `<div class="stats">
+      <div class="stat"><div class="k">${tr('Avanzamento')}</div><div class="v" id="stPct">--</div></div>
+      <div class="stat"><div class="k">${tr('Layer')}</div><div class="v" id="stLayer">--</div></div>
+      <div class="stat"><div class="k">${tr('Trascorso')}</div><div class="v" id="stEl">--</div></div>
+      <div class="stat"><div class="k">${tr('Rimanente')}</div><div class="v" id="stRem">--</div></div>
+      <div class="stat"><div class="k">${tr('Fine prevista')}</div><div class="v" id="stEta">--</div></div>
+    </div>` : '';
+  return `<section class="panel${cfg.collapsed.status ? ' collapsed' : ''}" data-panel="status">
+    <div class="panel-head"><div class="title">${ic('info')}<span>${tr('Stato stampa')}</span></div>
+      <div class="tools"><button class="icon-btn collapse" data-collapse="status">${ic('chevron')}</button></div></div>
+    <div class="panel-body flush"><div style="padding:14px">${body}</div>${stats}</div></section>`;
+}
+function webcamPanel(big) {
+  const body = `<div class="cam ${big ? 'big' : ''}" id="cam"><img id="camImg" alt=""><div class="cam-msg" id="camMsg">${tr('Caricamento…')}</div></div>`;
+  if (big) return `<section class="panel">${body}</section>`;
+  return panel('webcam', 'webcam', tr('Webcam'), body, `<a class="icon-btn" href="#/webcam" title="${tr('Apri')}">${ic('move', 'sm')}</a>`, 'flush');
+}
+function toolheadPanel() {
+  const jb = (axis, step, label, extra = '') => `<button class="jbtn" data-jog="${axis}" data-dir="${step}" ${extra}>${label}</button>`;
+  const body = `
+    <div class="pos">
+      <div><div class="ax">X</div><div class="val mono" id="posX">--</div></div>
+      <div><div class="ax">Y</div><div class="val mono" id="posY">--</div></div>
+      <div><div class="ax">Z</div><div class="val mono" id="posZ">--</div></div>
+      <div><div class="ax">Z-OFF</div><div class="val mono" id="posZo">--</div></div>
+    </div>
+    <div class="jog">
+      <div class="cross">
+        <span></span>${jb('Y', 1, 'Y+')}<span></span>
+        ${jb('X', -1, 'X−')}<button class="jbtn home" data-home="XY">${ic('home', 'sm')}XY</button>${jb('X', 1, 'X+')}
+        <span></span>${jb('Y', -1, 'Y−')}<span></span>
+      </div>
+      <div class="zcol">
+        ${jb('Z', 1, 'Z+')}<button class="jbtn home" data-home="Z">${ic('home', 'sm')}Z</button>${jb('Z', -1, 'Z−')}
+      </div>
+      <div class="jog-side">
+        <div class="field"><label>${tr('Passo')} (mm)</label>
+          <div class="btn-group" id="stepGroup">${STEPS.map(s => `<button class="btn sm" data-step="${s}">${s}</button>`).join('')}</div></div>
+        <div class="field"><label>${tr('Homing')}</label>
+          <div class="home-row">
+            <button class="btn sm primary" data-home="XYZ">${ic('home', 'sm')}${tr('Tutti')}</button>
+            <button class="btn sm" data-home="X">X</button><button class="btn sm" data-home="Y">Y</button><button class="btn sm" data-home="Z">Z</button>
+          </div></div>
+        <div class="muted" id="jogNote" style="font-size:12px"></div>
+      </div>
+    </div>`;
+  return panel('toolhead', 'move', tr('Testina'), body);
+}
+function tempsPanel() {
+  const row = (k, name, color, max, editable) => `<tr>
+      <td><div class="tname"><span class="tdot" style="background:${color}"></span>${name}</div></td>
+      <td class="r mono" id="t_${k}">--</td>
+      <td class="r">${editable ? `<div class="tgt"><input type="number" min="0" max="${max}" step="1" id="tt_${k}" data-temp="${k}" data-max="${max}"><span class="muted">°C</span></div>`
+        : `<span class="mono muted" id="tt_${k}">--</span>`}</td></tr>`;
+  const presets = `<select id="presetSel" style="height:30px"><option value="">${tr('Preriscalda')}…</option>${PRESETS.map((p, i) => `<option value="${i}">${p[0]} · ${p[1]}/${p[2]}°C</option>`).join('')}<option value="cool">${tr('Raffredda')}</option></select>`;
+  const body = `<table class="t"><thead><tr><th>${tr('Nome')}</th><th class="r">${tr('Attuale')}</th><th class="r">${tr('Obiettivo')}</th></tr></thead><tbody>
+      ${row('nozzle', tr('Ugello'), 'var(--t-nozzle)', 350, true)}
+      ${row('bed', tr('Piatto'), 'var(--t-bed)', 110, true)}
+      ${row('box', tr('Camera'), 'var(--t-box)', 0, false)}
+    </tbody></table>
+    <div class="chart-wrap"><svg class="chart" id="chart" viewBox="0 0 600 180" preserveAspectRatio="none"></svg></div>
+    <div class="legend"><span><i style="background:var(--t-nozzle)"></i>${tr('Ugello')}</span><span><i style="background:var(--t-bed)"></i>${tr('Piatto')}</span><span><i style="background:var(--t-box)"></i>${tr('Camera')}</span><span class="muted">— — ${tr('Obiettivo')}</span></div>`;
+  return panel('temps', 'thermo', tr('Temperature'), body, presets, 'flush');
+}
+function miscPanel() {
+  const body = `
+    <div class="sub" style="border-top:none">
+      <div class="sub-title">${tr('Velocità di stampa')} · <span id="speedCur" class="num"></span></div>
+      <div class="speed-modes" id="speedModes">${SPEED_MODES.map(([p, l]) => `<button class="btn sm" data-speed="${p}">${tr(l)} <span class="muted">${p}%</span></button>`).join('')}</div>
+    </div>
+    <div class="sub"><div class="sub-title">${tr('Ventole')}</div></div>
+    <div class="fan" style="border-top:none"><span>${tr('Modello')}</span><input type="range" min="0" max="100" step="1" data-fan="ModelFan" id="fanModel"><span class="num r" id="fanModelV">--</span></div>
+    <div class="fan"><span>${tr('Ausiliaria')}</span><input type="range" min="0" max="100" step="1" data-fan="AuxiliaryFan" id="fanAux"><span class="num r" id="fanAuxV">--</span></div>
+    <div class="sub"><div class="sub-title">${tr('Uscite')}</div></div>
+    <div class="list-row" style="border-top:none"><span class="grow">${tr('Ventola case')}</span><label class="switch"><input type="checkbox" id="swBox"><span class="tr"></span></label></div>
+    <div class="list-row"><span class="grow">${tr('Luce')}</span><label class="switch"><input type="checkbox" id="swLight"><span class="tr"></span></label></div>
+    <div class="list-row"><span class="grow">${tr('Spegni la luce a fine stampa')}</span><label class="switch"><input type="checkbox" id="swAutoLight" ${cfg.autoLightOff ? 'checked' : ''}><span class="tr"></span></label></div>`;
+  return panel('misc', 'fan', tr('Varie'), body, '', 'flush');
+}
+function canvasMiniPanel() {
+  return panel('canvasmini', 'spool', 'Canvas', `<div id="canvasMini"></div>`, `<a class="btn sm ghost" href="#/canvas">${tr('Apri')}</a>`, 'flush');
+}
+
+// ---------- Webcam page ----------
+function pageWebcam() {
+  return connBanner() + `<div class="page-head"><h1>${tr('Webcam')}</h1><span class="spacer"></span>
+    <button class="btn sm" id="camRetry">${ic('refresh', 'sm')}${tr('Riprova')}</button></div>` + webcamPanel(true);
+}
+let camOn = false;
+async function startCam() {
+  const img = $('camImg'), msg = $('camMsg');
+  if (!img) return;
+  if (S.conn !== 'on') { msg.textContent = tr('Webcam non disponibile'); return; }
+  camOn = true;
+  if (!S.videoUrl) await enableVideo();
+  if (!$('camImg') || !camOn) return;
+  img.style.visibility = 'hidden';
+  img.onload = () => { msg.classList.add('hidden'); img.style.visibility = ''; };
+  img.onerror = () => {
+    img.style.visibility = 'hidden';
+    msg.classList.remove('hidden');
+    msg.innerHTML = `<span>${tr('Webcam non disponibile')}</span><button class="btn sm" id="camRetry2">${tr('Riprova')}</button>`;
+    msg.querySelector('button').onclick = async () => { S.videoUrl = ''; await enableVideo(); startCam(); };
+  };
+  img.src = S.videoUrl + (S.videoUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
+}
+function stopCam() {
+  camOn = false;
+  const img = $('camImg');
+  if (img) { img.onerror = null; img.removeAttribute('src'); }
+}
+
+// ---------- Files page ----------
+function pageFiles() {
+  const atRoot = S.path === '/local' || S.path === '/' || !S.path.includes('/', 1);
+  const rows = S.files.length ? S.files.map(fileRow).join('') : `<tr><td colspan="7"><div class="empty">${S.conn === 'on' ? tr('Cartella vuota') : tr('Disconnessa')}</div></td></tr>`;
+  return connBanner() + `
+  <div class="page-head"><h1>${tr('File G-code')}</h1><span class="spacer"></span>
+    <button class="btn sm" id="upBtn" ${atRoot ? 'disabled' : ''}>${ic('up', 'sm')}${tr('Su')}</button>
+    <button class="btn sm" id="refreshFiles">${ic('refresh', 'sm')}${tr('Aggiorna')}</button>
+    <button class="btn sm primary" id="uploadBtn" ${S.conn !== 'on' ? 'disabled' : ''}>${ic('upload', 'sm')}${tr('Carica G-code')}</button>
+  </div>
+  <section class="panel">
+    <div class="panel-head"><div class="title">${ic('folder')}<span class="crumbs">${esc(S.path)}</span></div>
+      <div class="tools"><input type="text" id="fileSearch" placeholder="${tr('Cerca…')}" style="height:30px;width:170px"></div></div>
+    <div id="upbarWrap"></div>
+    <div class="tbl-wrap"><table class="data" id="filesTbl">
+      <thead><tr><th style="width:60px"></th><th>${tr('Nome')}</th><th class="r hide-sm">${tr('Dimensione')}</th><th class="hide-sm">${tr('Caricato il')}</th>
+      <th class="r hide-sm">${tr('Layer')}</th><th class="r hide-sm">${tr('Tempo stimato')}</th><th class="r">${tr('Azioni')}</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="sub muted" style="font-size:12px">${tr('Trascina qui i file G-code per caricarli')}</div>
+  </section>`;
+}
+function lastRun(name) { return S.history.find(h => sameFile(h.name, name)); }
+function fileRow(f) {
+  const n = esc(f.name);
+  if (f.folder) return `<tr class="click" data-folder="${n}"><td><div class="fthumb">${ic('folder')}</div></td><td class="fname" colspan="6">${esc(baseName(f.name))}</td></tr>`;
+  const d = S.details[f.name], last = lastRun(f.name);
+  const lastTxt = last ? (histOk(last) ? `<span style="color:var(--green)">${tr('ultima: ok')}</span>` : `<span style="color:var(--red)">${tr('ultima: fallita')}</span>`) : '';
+  return `<tr class="click" data-file="${n}">
+    <td><div class="fthumb">${ic('files')}<img loading="lazy" src="${esc(thumbUrl(f.name))}" onerror="this.remove()"></div></td>
+    <td><div class="fname">${esc(baseName(f.name))}</div><div class="fmeta">${lastTxt}</div></td>
+    <td class="r nowrap hide-sm">${fmtSize(f.size)}</td>
+    <td class="nowrap hide-sm">${fmtDate(f.time)}</td>
+    <td class="r hide-sm" data-k="layers">${(d && d.layers) || f.layers || '--'}</td>
+    <td class="r nowrap hide-sm" data-k="est">${d ? fmtDur(d.est) : '--'}</td>
+    <td class="r nowrap"><button class="icon-btn" data-print="${n}" title="${tr('Stampa')}" ${S.conn !== 'on' || isActive() ? 'disabled' : ''}>${ic('play', 'sm')}</button>
+      <button class="icon-btn" data-del="${n}" title="${tr('Elimina')}">${ic('trash', 'sm')}</button></td></tr>`;
+}
+function patchFileRow(name) {
+  const tr_ = [...document.querySelectorAll('tr[data-file]')].find(r => r.dataset.file === name);
+  const d = S.details[name];
+  if (!tr_ || !d) return;
+  tr_.querySelector('[data-k=layers]').textContent = d.layers || '--';
+  tr_.querySelector('[data-k=est]').textContent = fmtDur(d.est);
+}
+function renderUpload() {
+  const w = $('upbarWrap');
+  if (!w) return;
+  const u = S.upload;
+  w.innerHTML = u ? `<div class="upbar">${ic('upload', 'sm')}<span>${u.phase === 'md5' ? tr('Calcolo MD5…') : tf('Caricamento %s… %d%%', esc(u.name), u.p * 100)}</span>
+    <div class="progress"><div style="width:${(u.p * 100).toFixed(1)}%"></div></div></div>` : '';
+}
+function fileDialog(name) {
+  const f = S.files.find(x => x.name === name) || { name, size: 0, time: 0, layers: 0 };
+  const runs = S.history.filter(h => sameFile(h.name, name));
+  const ok = runs.filter(histOk).length;
+  const info = d => `
+    <div class="row" style="align-items:flex-start;gap:16px;flex-wrap:wrap">
+      <div class="thumb" style="width:160px;height:160px"><img src="${esc(thumbUrl(name))}" onerror="this.remove()"></div>
+      <div style="flex:1;min-width:200px">
+        <div class="kv"><span class="k">${tr('Caricato il')}</span><span class="v">${fmtDate(f.time)}</span></div>
+        <div class="kv"><span class="k">${tr('Layer')}</span><span class="v">${(d && d.layers) || f.layers || '--'}</span></div>
+        <div class="kv"><span class="k">${tr('Dimensione')}</span><span class="v">${fmtSize(f.size)}</span></div>
+        ${d ? `<div class="kv"><span class="k">${tr('Tempo stimato')}</span><span class="v">${fmtDur(d.est)}</span></div>` : ''}
+        ${d && d.weight > 0 ? `<div class="kv"><span class="k">${tr('Filamento stimato')}</span><span class="v">${(+d.weight).toFixed(1)} g</span></div>` : ''}
+      </div>
+    </div>
+    <div class="sub-title" style="margin:6px 0 0">${tr('Storico stampe')}</div>
+    ${S.histLoading ? `<div class="muted">${tr('Caricamento…')}</div>` : runs.length ? `
+      <div class="kv"><span class="k">${tr('Stampato')}</span><span class="v">${tf('%d volte · %d completate · %d fallite', runs.length, ok, runs.length - ok)}</span></div>
+      <div class="kv"><span class="k">${tr('Ultima stampa')}</span><span class="v">${fmtDate(runs[0].begin)}</span></div>
+      <div class="kv"><span class="k">${tr('Esito ultima')}</span><span class="v">${esc(histOutcome(runs[0]))}</span></div>` :
+      `<div class="muted">${tr('Mai stampato (negli ultimi lavori registrati).')}</div>`}`;
+  const m = modal({ title: esc(baseName(name)), wide: true, body: info(S.details[name]),
+    actions: [
+      { label: ic('trash', 'sm') + tr('Elimina'), cls: 'danger', onClick: () => { deleteFileFlow(name); } },
+      { label: tr('Chiudi'), cls: 'ghost' },
+      { label: ic('play', 'sm') + tr('Stampa'), cls: 'primary', onClick: () => { printDialog(name); } },
+    ] });
+  if (!S.details[name]) act('Dettagli file', () => fileDetails(name)).then(d => { if (d && document.body.contains(m.el)) m.el.querySelector('.modal-body').innerHTML = info(d); });
+  if (!S.histLoaded) loadHistory();
+}
+async function deleteFileFlow(name) {
+  if (!await confirmBox(tr('Eliminare dalla stampante?'), tf('%s verrà eliminato definitivamente.', baseName(name)), tr('Elimina'), 'solid-danger')) return;
+  await act('Eliminazione', async () => {
+    const p = S.st.print;
+    if (isActive() && sameFile(p.filename, name)) throw new Error(tr('il file è in stampa'));
+    await request(Cmd.DELETE_FILES, { FileList: [name] });
+    toast(tf('Eliminato: %s', baseName(name)), 'ok');
+    delete S.details[name];
+    await loadFiles();
+  });
+}
+function printDialog(name) {
+  let plate = S.st.plate === 1 ? 1 : 0, tray = null;
+  const loaded = S.trays.filter(t => t.status !== 0);
+  const ch = i => S.canvas && S.canvas.channels && S.canvas.channels[i];
+  const trayLabel = t => {
+    const c = ch(t.id);
+    const mat = c ? (subName(c.material_type, c.material_subclass) !== '---' ? subName(c.material_type, c.material_subclass) : (TYPES[c.material_type] || '')) : (t.name || t.type);
+    return `Slot ${t.id + 1}${mat ? ' · ' + mat : ''}`;
+  };
+  const body = `
+    <div class="muted" style="word-break:break-all">${esc(baseName(name))}</div>
+    <div class="row between"><span>${tr('Piatto')}</span>
+      <div class="btn-group" id="plateGrp"><button class="btn sm" data-plate="0">${tr('Lato A')}</button><button class="btn sm" data-plate="1">${tr('Lato B')}</button></div></div>
+    ${S.st.ams ? `<div class="row between"><span>${tr('Filamento')}</span>
+      <select id="traySel" style="min-width:180px"><option value="">${tr('Automatico')}</option>${loaded.map(t => `<option value="${t.id}">${esc(trayLabel(t))}</option>`).join('')}</select></div>` : ''}
+    <div class="row between"><span>${tr('Livellamento automatico')}</span><label class="switch"><input type="checkbox" id="pAuto" ${cfg.printAutoLevel ? 'checked' : ''}><span class="tr"></span></label></div>
+    <div class="row between"><span>${tr('Timelapse')}</span><label class="switch"><input type="checkbox" id="pTl" ${cfg.printTimelapse ? 'checked' : ''}><span class="tr"></span></label></div>`;
+  const m = modal({ title: tr('Avviare la stampa?'), body, actions: [
+    { label: tr('Annulla'), cls: 'ghost' },
+    { label: ic('play', 'sm') + tr('Stampa'), cls: 'primary', onClick: el => {
+      const autoLevel = el.querySelector('#pAuto').checked, timelapse = el.querySelector('#pTl').checked;
+      saveCfg('printAutoLevel', autoLevel); saveCfg('printTimelapse', timelapse);
+      const ts = el.querySelector('#traySel');
+      tray = ts && ts.value !== '' ? +ts.value : null;
+      act('Avvio stampa', async () => { await startPrint(name, { autoLevel, timelapse, plate, trayId: tray }); toast(tr('Stampa avviata'), 'ok'); location.hash = '#/dashboard'; });
+    } }] });
+  const grp = m.el.querySelector('#plateGrp');
+  const paint = () => grp.querySelectorAll('[data-plate]').forEach(b => b.classList.toggle('sel', +b.dataset.plate === plate));
+  grp.onclick = e => { const b = e.target.closest('[data-plate]'); if (b) { plate = +b.dataset.plate; paint(); } };
+  paint();
+}
+
+// ---------- History page ----------
+function pageHistory() {
+  const h = S.history;
+  const ok = h.filter(histOk).length;
+  const time = h.reduce((s, x) => s + Math.max(0, x.end - x.begin), 0);
+  const rows = h.map(x => {
+    const exists = S.files.some(f => sameFile(f.name, x.name));
+    return `<tr>
+      <td><div class="fthumb">${x.thumb ? `<img loading="lazy" src="${esc(absUrl(x.thumb))}" onerror="this.remove()">` : ic('files')}</div></td>
+      <td><div class="fname">${esc(baseName(x.name))}</div><div class="fmeta">${x.printed}/${x.layers} layer</div></td>
+      <td class="nowrap hide-sm">${fmtDate(x.begin)}</td>
+      <td class="r nowrap hide-sm">${fmtDur(x.end - x.begin)}</td>
+      <td><span class="chip ${histOk(x) ? 'ok' : x.status === 3 ? 'warn' : 'err'}">${esc(histOutcome(x))}</span></td>
+      <td class="r">${exists || x.name.startsWith('/') ? `<button class="icon-btn" data-reprint="${esc(x.name)}" title="${tr('Ristampa')}" ${S.conn !== 'on' || isActive() ? 'disabled' : ''}>${ic('play', 'sm')}</button>` : ''}</td></tr>`;
+  }).join('');
+  return connBanner() + `
+  <div class="page-head"><h1>${tr('Cronologia')}</h1><span class="spacer"></span>
+    <button class="btn sm" id="refreshHist" ${S.histLoading ? 'disabled' : ''}>${ic('refresh', 'sm')}${tr('Aggiorna')}</button></div>
+  <div class="cards">
+    <div class="card-stat"><div class="k">${tr('Stampe totali')}</div><div class="v">${h.length}</div></div>
+    <div class="card-stat"><div class="k">${tr('Completate')}</div><div class="v" style="color:var(--green)">${ok}</div></div>
+    <div class="card-stat"><div class="k">${tr('Fallite')}</div><div class="v" style="color:var(--red)">${h.length - ok}</div></div>
+    <div class="card-stat"><div class="k">${tr('Tempo di stampa totale')}</div><div class="v">${fmtDur(time)}</div></div>
+  </div>
+  <section class="panel"><div class="tbl-wrap"><table class="data">
+    <thead><tr><th style="width:60px"></th><th>${tr('Nome')}</th><th class="hide-sm">${tr('Inizio')}</th><th class="r hide-sm">${tr('Durata')}</th><th>${tr('Esito')}</th><th></th></tr></thead>
+    <tbody>${S.histLoading && !h.length ? `<tr><td colspan="6"><div class="empty">${tr('Caricamento…')}</div></td></tr>` : rows || `<tr><td colspan="6"><div class="empty">${tr('Nessun lavoro registrato.')}</div></td></tr>`}</tbody>
+  </table></div></section>`;
+}
+
+// ---------- Canvas page ----------
+let editingSlot = -1;
+function slotInfo(i) {
+  const ch = S.canvas && S.canvas.channels ? S.canvas.channels[i] : null;
+  const t = S.trays.find(x => x.id === i);
+  const active = t ? t.status !== 0 : !!(ch && ch.enabled);
+  const editable = S.canvasUp === true;
+  const color = editable && ch ? pcToHex(ch.material_color) : t && t.color ? pcToHex(t.color) : ch ? pcToHex(ch.material_color) : '#808080';
+  let label;
+  if (!active) label = tr('Vuoto');
+  else if (editable && ch) label = subName(ch.material_type, ch.material_subclass) !== '---' ? subName(ch.material_type, ch.material_subclass) : TYPES[ch.material_type] || '';
+  else if (t) label = t.name || t.type;
+  else label = ch ? (TYPES[ch.material_type] || '') : tr('Vuoto');
+  return { ch, t, active, color, label, state: t ? (t.status === 2 ? tr('Caricato') : t.status === 1 ? tr('Precaricato') : tr('Vuoto')) : '' };
+}
+function hubSvg() {
+  const pos = [[0.27, 0.46], [0.27, 0.80], [0.73, 0.80], [0.73, 0.46]];
+  const W = 400, H = 400, hx = 200, hy = 52, hw = 136, hh = 34, r = 58;
+  let s = `<svg class="hub-svg" viewBox="0 0 ${W} ${H}">`;
+  s += `<rect x="${hx - hw / 2}" y="${hy - hh / 2}" width="${hw}" height="${hh}" rx="7" fill="#2a2a2e" stroke="#444"/>`;
+  s += `<text x="${hx}" y="${hy - hh / 2 - 6}" text-anchor="middle" font-size="11" fill="var(--text2)">CFS</text>`;
+  const ledX = i => hx - hw * 0.3 + hw * 0.2 * i;
+  // Tubes, same geometry as the app (CanvasTab.kt): one smooth grey cubic from the hub's
+  // bottom edge to the spool's outer upper-inner edge, so it never crosses a ring.
+  for (let i = 0; i < 4; i++) {
+    const lx = ledX(i), ly = hy + hh / 2;
+    const cx = W * pos[i][0], cy = H * pos[i][1];
+    const ux = pos[i][0] < 0.5 ? 0.6 : -0.6, uy = -0.8, e = r * 1.16;
+    const ex = cx + ux * e, ey = cy + uy * e, c2x = cx + ux * (e + r * 0.5), c2y = cy + uy * (e + r * 0.5);
+    s += `<path d="M${lx} ${ly} C${lx} ${ly + (ey - ly) * 0.55} ${c2x} ${c2y} ${ex} ${ey}" fill="none" stroke="#AFB3BB" stroke-width="3.5" stroke-linecap="round"/>`;
+  }
+  // Hub LEDs: lit (with a faint halo) only when the slot is loaded.
+  for (let i = 0; i < 4; i++) {
+    const on = slotInfo(i).active;
+    if (on) s += `<circle cx="${ledX(i)}" cy="${hy}" r="${W * 0.024}" fill="#34C6FF" opacity=".33"/>`;
+    s += `<circle cx="${ledX(i)}" cy="${hy}" r="${W * 0.012}" fill="${on ? '#34C6FF' : '#4A4A52'}"/>`;
+  }
+  for (let i = 0; i < 4; i++) {
+    const inf = slotInfo(i);
+    const cx = W * pos[i][0], cy = H * pos[i][1];
+    s += `<g data-slot="${i}" style="cursor:${S.canvasUp ? 'pointer' : 'default'}">`;
+    s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${inf.active ? inf.color : 'var(--surface3)'}" stroke="var(--border)" stroke-width="3"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="${r * 0.42}" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>`;
+    s += `<text x="${cx}" y="${cy + 6}" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">${i + 1}</text>`;
+    s += `<text x="${cx}" y="${cy + r + 18}" text-anchor="middle" font-size="12" fill="var(--text2)">${esc(inf.label)}</text></g>`;
+  }
+  return s + '</svg>';
+}
+function pageCanvas() {
+  if (!S.st.ams && !S.canvas) return connBanner() + `<div class="page-head"><h1>Canvas</h1></div><div class="note">${tr('CFS non collegato')}</div>`;
+  const edit = S.canvasUp === true;
+  const head = `<div class="page-head"><h1>${edit ? tr('Canvas') : tr('Canvas - View Only Mode')}</h1>
+    <span class="chip ${edit ? 'ok' : 'warn'}">${edit ? tr('Modalità edit') : tr('Modifica disabilitata')}</span>
+    <span class="spacer"></span>
+    <button class="btn sm" id="refreshCanvas">${ic('refresh', 'sm')}${tr('Aggiorna')}</button></div>`;
+  const banner = edit ? '' : S.canvasUp === null ? `<div class="note" style="margin-bottom:16px">${tr('Connessione al server…')}</div>` :
+    `<div class="note warn" style="margin-bottom:16px"><b>${tr('Il server Canvas non è raggiungibile sulla stampante (porta 8080): modifica disabilitata.')}</b><br>${tr('Per abilitare la modifica installa il servizio Canvas dall\'app CC Remote (Passa a modalità edit).')}</div>`;
+  return connBanner() + head + banner + `<div class="canvas-layout">
+    <section class="panel hub-panel"><div class="panel-head"><div class="title">${ic('spool')}<span>CFS</span></div></div>
+      <div class="panel-body" id="hubBox">${hubSvg()}</div></section>
+    <div class="slots-grid" id="slotsGrid">${slotCards()}</div></div>`;
+}
+function slotCards() {
+  let html = '';
+  for (let i = 0; i < 4; i++) {
+    const inf = slotInfo(i), ch = inf.ch, editing = editingSlot === i && S.canvasUp === true && ch;
+    const kv = (k, v) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+    let body;
+    if (editing) body = editForm(i, ch);
+    else if (ch && S.canvasUp === true) body = kv(tr('Colore'), `<span class="swatch" style="background:${pcToHex(ch.material_color)}"></span>`) +
+      kv(tr('Tipo materiale'), esc(TYPES[ch.material_type] || 'type' + ch.material_type)) + kv(tr('Variante'), esc(subName(ch.material_type, ch.material_subclass))) +
+      kv(tr('Brand'), esc((BRANDS.find(b => b[0] === ch.material_brand) || [0, '?'])[1])) + kv(tr('Temperature'), `${ch.official_min_temp} – ${ch.official_max_temp} °C`) +
+      `<div style="margin-top:12px"><button class="btn sm" data-edit="${i}">${ic('edit', 'sm')}${tr('Modifica')}</button></div>`;
+    else body = kv(tr('Colore'), `<span class="swatch" style="background:${inf.color}"></span>`) + kv(tr('Filamento'), esc(inf.label || '--')) +
+      (inf.t ? kv(tr('Tipo materiale'), esc(inf.t.type || '--')) : '');
+    html += `<div class="slot-card ${inf.active ? '' : 'off'} ${editing ? 'editing' : ''}"><div class="slot-bar" style="background:${inf.color}"></div>
+      <div class="slot-body"><div class="row between" style="margin-bottom:8px"><b>Slot ${i + 1}</b>
+      <span class="chip ${inf.active ? 'ok' : ''}">${esc(inf.state || (inf.active ? 'ON' : 'OFF'))}</span></div>${body}</div></div>`;
+  }
+  return html;
+}
+function editForm(i, ch) {
+  const color = pcToHex(ch.material_color);
+  const brand = ch.material_brand ?? 3, type = ch.material_type ?? TYPE_NONE;
+  return `<form class="edit-form" id="ef_${i}" data-slot="${i}">
+    <input type="hidden" name="color" value="${color}">
+    <div class="field"><label>${tr('Colore')}</label><div class="color-grid">${PRESET_COLORS.map(c =>
+      `<button type="button" class="color-btn ${c.toUpperCase() === color.toUpperCase() ? 'selected' : ''}" style="background:${c}" data-color="${c}"></button>`).join('')}</div></div>
+    <div class="field"><label>${tr('Brand')}</label><select name="brand">${BRANDS.map(([v, n]) => `<option value="${v}" ${v === brand ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><label>${tr('Tipo materiale')}</label><select name="type">${typeOpts(brand, type)}</select></div>
+    <div class="field"><label>${tr('Variante')}</label><select name="subclass">${subOpts(type, brand, ch.material_subclass)}</select></div>
+    <div class="two"><div class="field"><label>${tr('Min °C')}</label><input type="number" name="minT" min="0" max="350" value="${ch.official_min_temp}"></div>
+      <div class="field"><label>${tr('Max °C')}</label><input type="number" name="maxT" min="0" max="350" value="${ch.official_max_temp}"></div></div>
+    <div class="row" style="margin-top:4px"><button type="submit" class="btn sm primary">${ic('check', 'sm')}${tr('Salva')}</button>
+      <button type="button" class="btn sm ghost" data-cancel>${tr('Annulla')}</button></div></form>`;
+}
+const typeOpts = (brand, cur) => typesFor(brand).map(t => `<option value="${t}" ${t === cur ? 'selected' : ''}>${TYPES[t]}</option>`).join('');
+function subOpts(type, brand, cur) {
+  cur = normSub(type, cur);
+  return `<option value="${SUB_NONE}" ${cur === SUB_NONE ? 'selected' : ''}>---</option>` +
+    subsFor(type, brand).map(s => `<option value="${s[0]}" ${s[0] === cur ? 'selected' : ''}>${s[1]}</option>`).join('');
+}
+function bindEditForm(form) {
+  const i = +form.dataset.slot;
+  const q = n => form.querySelector(`[name="${n}"]`);
+  const fill = () => { const t = defTemps(+q('type').value, +q('brand').value, +q('subclass').value); if (t) { q('minT').value = t[0]; q('maxT').value = t[1]; } };
+  form.querySelectorAll('.color-btn').forEach(b => b.onclick = () => {
+    q('color').value = b.dataset.color;
+    form.querySelectorAll('.color-btn').forEach(x => x.classList.toggle('selected', x === b));
+  });
+  q('brand').onchange = () => {
+    const brand = +q('brand').value, old = +q('type').value;
+    q('type').innerHTML = typeOpts(brand, old);
+    const type = +q('type').value;
+    q('subclass').innerHTML = subOpts(type, brand, type << 8);
+    fill();
+  };
+  q('type').onchange = () => { const type = +q('type').value; q('subclass').innerHTML = subOpts(type, +q('brand').value, type << 8); fill(); };
+  q('subclass').onchange = fill;
+  form.querySelector('[data-cancel]').onclick = () => { editingSlot = -1; $('slotsGrid').innerHTML = slotCards(); bindSlots(); };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const minT = parseInt(q('minT').value) || 0, maxT = parseInt(q('maxT').value) || 0;
+    if (minT < 0 || maxT > 350 || minT > maxT) { toast(tr('Temperature non valide (0–350 °C, min ≤ max).'), 'err'); return; }
+    const sub = parseInt(q('subclass').value);
+    const patch = {
+      material_color: hexToPc(q('color').value), material_type: +q('type').value,
+      material_subclass: isNaN(sub) || sub === SUB_NONE ? SUB_NONE : sub & 0xFF, material_brand: +q('brand').value,
+      official_min_temp: minT, official_max_temp: maxT, official_material: false,
+    };
+    try {
+      await api('/api/filament/' + i, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+      toast(tf('Slot %d salvato', i + 1), 'ok');
+      editingSlot = -1;
+      await loadCanvas();
+      if (route === 'canvas') renderPage();
+    } catch (err) { toast(tf('Salvataggio slot %d: %s', i + 1, err.message), 'err'); }
+  };
+}
+function bindSlots() {
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { editingSlot = +b.dataset.edit; $('slotsGrid').innerHTML = slotCards(); bindSlots(); });
+  document.querySelectorAll('form.edit-form').forEach(bindEditForm);
+}
+
+// ---------- Console page ----------
+let showHb = false;
+function pageConsole() {
+  return connBanner() + `<div class="page-head"><h1>${tr('Console')}</h1><span class="spacer"></span>
+    <label class="row" style="gap:8px;font-size:13px">${tr('Mostra heartbeat')}<label class="switch"><input type="checkbox" id="hbSw" ${showHb ? 'checked' : ''}><span class="tr"></span></label></label>
+    <button class="btn sm" id="clearLog">${tr('Pulisci')}</button></div>
+  <section class="panel"><div class="log" id="log"></div>
+    <div class="console-in">
+      <div class="field"><label>Cmd</label><input type="number" id="cCmd" value="0"></div>
+      <div class="field"><label>${tr('Dati (JSON)')}</label><input type="text" id="cData" value="{}" class="mono"></div>
+      <div class="field"><label>&nbsp;</label><button class="btn primary" id="cSend" ${S.conn !== 'on' ? 'disabled' : ''}>${ic('send', 'sm')}${tr('Invia')}</button></div>
+    </div>
+    <div class="sub muted" style="font-size:12px">${ic('alert', 'sm')} ${tr('Comandi sconosciuti possono bloccare il firmware: usa la console con cautela.')} · ${esc(Object.entries(Cmd).map(([k, v]) => v + '=' + k).join(', '))}</div>
+  </section>`;
+}
+function appendLog(e) {
+  const box = $('log');
+  if (!box || (e.hb && !showHb)) return;
+  const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  const d = document.createElement('div');
+  d.className = 'log-row ' + e.dir;
+  d.innerHTML = `<span class="tm">${e.t.toLocaleTimeString(lang)}</span><span class="dir">${e.dir === 'out' ? '→' : '←'}</span><span class="body"></span>`;
+  d.lastElementChild.textContent = e.text;
+  box.appendChild(d);
+  while (box.children.length > 400) box.firstChild.remove();
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+
+// ---------- Settings page ----------
+function pageSettings() {
+  const a = S.attrs || {};
+  const sw = (id, on, label, sub = '') => `<div class="set-row"><div class="lbl">${label}${sub ? `<small>${sub}</small>` : ''}</div><label class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span class="tr"></span></label></div>`;
+  const kv = (k, v) => `<div class="set-row"><div class="lbl muted">${k}</div><div class="mono" style="text-align:right;word-break:break-all">${esc(v || '--')}</div></div>`;
+  return `<div class="page-head"><h1>${tr('Impostazioni')}</h1></div><div class="settings">
+    ${panel('set-conn', 'link', tr('Connessione'), `
+      <div class="set-row"><div class="lbl">${tr('IP stampante')}<small>${tr('IP della stampante (vuoto = host di questa pagina)')}</small></div><input type="text" id="sIp" value="${esc(cfg.ip)}" placeholder="${esc(location.hostname || '192.168.1.x')}" style="width:160px"></div>
+      <div class="set-row"><div class="lbl">${tr('Porta del server Canvas')}</div><input type="number" id="sPort" value="${cfg.canvasPort}" style="width:100px"></div>
+      <div class="set-row"><div class="lbl">${tr('Server Canvas')}</div><span class="chip ${S.canvasUp ? 'ok' : S.canvasUp === false ? 'err' : ''}">${S.canvasUp ? tr('Raggiungibile') : S.canvasUp === false ? tr('Non raggiungibile') : '…'}</span></div>
+      <div class="set-row"><div class="lbl"></div><button class="btn primary sm" id="sApply">${ic('refresh', 'sm')}${tr('Riconnetti')}</button></div>`, '', 'flush')}
+    ${panel('set-look', 'sun', tr('Aspetto'), `
+      <div class="set-row"><div class="lbl">${tr('Lingua')}</div><select id="sLang">${LANGS.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="set-row"><div class="lbl">${tr('Tema')}</div><div class="btn-group" id="sTheme">${[['auto', 'Sistema'], ['dark', 'Scuro'], ['light', 'Chiaro']].map(([v, l]) => `<button class="btn sm ${cfg.theme === v ? 'sel' : ''}" data-theme="${v}">${tr(l)}</button>`).join('')}</div></div>
+      ${sw('sCam', cfg.showWebcam, tr('Mostra webcam nella dashboard'))}`, '', 'flush')}
+    ${panel('set-print', 'play', tr('Opzioni di stampa predefinite'), `
+      ${sw('sAuto', cfg.printAutoLevel, tr('Livellamento automatico'))}
+      ${sw('sTl', cfg.printTimelapse, tr('Timelapse'))}
+      ${sw('sLightOff', cfg.autoLightOff, tr('Spegni la luce a fine stampa'))}
+      <div class="set-row muted" style="font-size:12px">${tr('Tutte le informazioni restano su questo browser.')}</div>`, '', 'flush')}
+    ${panel('set-info', 'info', tr('Informazioni stampante'), kv(tr('Nome'), a.Name) + kv(tr('Nome macchina'), a.MachineName) + kv('Firmware', a.FirmwareVersion) +
+      kv(tr('Protocollo'), a.ProtocolVersion) + kv('Mainboard ID', a.MainboardID || S.mb) + kv('IP', a.MainboardIP || printerIp()), '', 'flush')}
+  </div>`;
+}
+
+// ====================================================================================
+// Event binding
+// ====================================================================================
+let jogStep = lsGet('jogStep', 10);
+function bindPage() {
+  document.querySelectorAll('[data-collapse]').forEach(b => b.onclick = () => {
+    const id = b.dataset.collapse, p = b.closest('.panel');
+    p.classList.toggle('collapsed');
+    cfg.collapsed[id] = p.classList.contains('collapsed'); saveCfg('collapsed', cfg.collapsed);
+    if (id === 'webcam') { p.classList.contains('collapsed') ? stopCam() : startCam(); }
+  });
+  const m = $('main');
+  if (route === 'dashboard') {
+    m.querySelectorAll('[data-jog]').forEach(b => b.onclick = () => jog(b.dataset.jog, +b.dataset.dir * jogStep));
+    m.querySelectorAll('[data-home]').forEach(b => b.onclick = () => home(b.dataset.home));
+    m.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { jogStep = +b.dataset.step; lsSet('jogStep', jogStep); update(); });
+    m.querySelectorAll('[data-temp]').forEach(inp => {
+      const cur = () => Math.round(inp.dataset.temp === 'nozzle' ? S.st.nozzleT : S.st.bedT);
+      inp.onchange = () => {
+        const v = parseInt(inp.value), max = +inp.dataset.max;
+        if (isNaN(v) || v < 0 || v > max) { toast(`0–${max} °C`, 'err'); inp.value = cur(); return; }
+        act('Temperatura', () => inp.dataset.temp === 'nozzle' ? setNozzle(v) : setBed(v));
+      };
+      // Enter commits through the change event fired by blur; Escape restores the value first.
+      inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); if (e.key === 'Escape') { inp.value = cur(); inp.blur(); } };
+    });
+    const ps = $('presetSel');
+    if (ps) ps.onchange = () => {
+      const v = ps.value; ps.value = '';
+      if (v === 'cool') act('Temperatura', async () => { await setNozzle(0); await setBed(0); });
+      else if (v !== '') { const p = PRESETS[+v]; act('Temperatura', async () => { await setNozzle(p[1]); await setBed(p[2]); }); }
+    };
+    m.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => act('Velocità azione', () => setSpeed(+b.dataset.speed)));
+    m.querySelectorAll('[data-fan]').forEach(r => {
+      r.oninput = () => { $(r.id + 'V').textContent = r.value + '%'; };
+      r.onchange = () => act('Ventola', () => setFan(r.dataset.fan, +r.value));
+    });
+    if ($('swBox')) $('swBox').onchange = e => act('Ventola case', () => setFan('BoxFan', e.target.checked ? 100 : 0));
+    if ($('swLight')) $('swLight').onchange = e => act('Luce', () => setLight(e.target.checked));
+    if ($('swAutoLight')) $('swAutoLight').onchange = e => saveCfg('autoLightOff', e.target.checked);
+  }
+  if (route === 'webcam') $('camRetry').onclick = async () => { stopCam(); S.videoUrl = ''; await enableVideo(); startCam(); };
+  if (route === 'files') {
+    $('refreshFiles').onclick = () => { loadFiles(); loadHistory(true); };
+    $('upBtn').onclick = () => { const i = S.path.lastIndexOf('/'); loadFiles(i > 0 ? S.path.slice(0, i) : '/local'); };
+    $('uploadBtn').onclick = () => $('fileInput').click();
+    $('fileSearch').oninput = e => {
+      const q = e.target.value.toLowerCase();
+      m.querySelectorAll('#filesTbl tbody tr').forEach(r => { const n = (r.dataset.file || r.dataset.folder || ''); r.classList.toggle('hidden', !!q && !baseName(n).toLowerCase().includes(q)); });
+    };
+    $('filesTbl').onclick = e => {
+      const pb = e.target.closest('[data-print]'), db = e.target.closest('[data-del]');
+      if (pb) { e.stopPropagation(); printDialog(pb.dataset.print); return; }
+      if (db) { e.stopPropagation(); deleteFileFlow(db.dataset.del); return; }
+      const r = e.target.closest('tr');
+      if (!r) return;
+      if (r.dataset.folder) loadFiles(r.dataset.folder);
+      else if (r.dataset.file) fileDialog(r.dataset.file);
+    };
+    renderUpload();
+  }
+  if (route === 'history') {
+    $('refreshHist').onclick = () => loadHistory(true);
+    m.querySelectorAll('[data-reprint]').forEach(b => b.onclick = () => {
+      const f = S.files.find(x => sameFile(x.name, b.dataset.reprint));
+      printDialog(f ? f.name : b.dataset.reprint);
+    });
+  }
+  if (route === 'canvas' && $('hubBox')) {
+    $('refreshCanvas').onclick = async () => { await Promise.all([loadCanvas(true), loadTrays()]); renderPage(); };
+    $('hubBox').onclick = e => { const g = e.target.closest('[data-slot]'); if (g && S.canvasUp) { editingSlot = +g.dataset.slot; $('slotsGrid').innerHTML = slotCards(); bindSlots(); } };
+    bindSlots();
+  }
+  if (route === 'console') {
+    S.log.forEach(appendLog);
+    $('hbSw').onchange = e => { showHb = e.target.checked; $('log').innerHTML = ''; S.log.forEach(appendLog); };
+    $('clearLog').onclick = () => { S.log = []; $('log').innerHTML = ''; };
+    const send = async () => {
+      let data;
+      try { data = JSON.parse($('cData').value || '{}'); } catch (e) { toast(tr('JSON non valido'), 'err'); return; }
+      const cmd = parseInt($('cCmd').value);
+      if (isNaN(cmd)) return;
+      act('Console', async () => { await request(cmd, data); toast(tr('Comando inviato'), 'ok'); });
+    };
+    $('cSend').onclick = send;
+    $('cData').onkeydown = e => { if (e.key === 'Enter') send(); };
+  }
+  if (route === 'settings') {
+    $('sApply').onclick = () => {
+      saveCfg('ip', $('sIp').value.trim()); saveCfg('canvasPort', parseInt($('sPort').value) || 8080);
+      S.canvasUp = null; S.canvas = null; S.videoUrl = ''; S.attrs = null;
+      connect(); loadCanvas(true); renderShell(); renderPage();
+    };
+    $('sLang').onchange = e => setLang(e.target.value);
+    $('sTheme').onclick = e => { const b = e.target.closest('[data-theme]'); if (b) { saveCfg('theme', b.dataset.theme); applyTheme(); renderShell(); renderPage(); } };
+    $('sCam').onchange = e => saveCfg('showWebcam', e.target.checked);
+    $('sAuto').onchange = e => saveCfg('printAutoLevel', e.target.checked);
+    $('sTl').onchange = e => saveCfg('printTimelapse', e.target.checked);
+    $('sLightOff').onchange = e => saveCfg('autoLightOff', e.target.checked);
+  }
+}
+
+// ====================================================================================
+// Live updates (patch in place so focused inputs and sliders are not disturbed)
+// ====================================================================================
+function setTxt(id, v) { const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; }
+function update(structural = false) {
+  updateTop();
+  if (structKey() !== dashKey && ['dashboard', 'canvas', 'files', 'history', 'console', 'webcam'].includes(route)) {
+    // Something that changes the page layout (connection, print start/end, CFS plugged…)
+    if (route !== 'canvas' || editingSlot < 0) { renderPage(); return; }
+  }
+  if (route === 'dashboard') updateDashboard();
+  if (route === 'canvas' && structural && editingSlot < 0) {
+    const hb = $('hubBox'); if (hb) hb.innerHTML = hubSvg();
+    const sg = $('slotsGrid'); if (sg) { sg.innerHTML = slotCards(); bindSlots(); }
+  }
+}
+function updateDashboard() {
+  const st = S.st, p = st.print, on = S.conn === 'on', active = isActive();
+  // status
+  if ($('jobName')) {
+    setTxt('jobName', baseName(p.filename) || tr('Stampa in corso'));
+    const js = $('jobState');
+    js.className = 'chip ' + (isPaused() ? 'warn' : p.status === 14 ? 'err' : p.status === 9 ? 'ok' : 'acc');
+    js.textContent = printLabel(p.status);
+    $('jobBar').style.width = percent().toFixed(1) + '%';
+    setTxt('stPct', percent().toFixed(1) + '%');
+    setTxt('stLayer', p.layers ? `${p.layer} / ${p.layers}` : '--');
+    setTxt('stEl', fmtDur(p.ticks));
+    const rem = Math.max(0, p.total - p.ticks);
+    setTxt('stRem', fmtDur(rem));
+    setTxt('stEta', rem > 0 && active ? new Date(Date.now() + rem * 1000).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) : '--');
+    const th = $('jobThumb');
+    if (th && p.filename && th.dataset.f !== p.filename) {
+      th.dataset.f = p.filename;
+      th.innerHTML = ic('printer', 'lg') + `<img src="${esc(thumbUrl(p.filename))}" onerror="this.remove()">`;
+    }
+    const ja = $('jobActions');
+    const key = [active, isPaused(), on].join();
+    if (ja.dataset.k !== key) {
+      ja.dataset.k = key;
+      ja.innerHTML = !active ? `<a class="btn" href="#/files">${ic('files', 'sm')}${tr('Sfoglia file')}</a>` :
+        (isPaused() ? `<button class="btn ok" id="bResume" ${on ? '' : 'disabled'}>${ic('play', 'sm')}${tr('Riprendi')}</button>`
+          : `<button class="btn warn" id="bPause" ${on ? '' : 'disabled'}>${ic('pause', 'sm')}${tr('Pausa')}</button>`) +
+        `<button class="btn solid-danger" id="bStop" ${on ? '' : 'disabled'}>${ic('stop', 'sm')}${tr('Stop')}</button>`;
+      if ($('bResume')) $('bResume').onclick = () => act('Riprendi', () => request(Cmd.RESUME_PRINT));
+      if ($('bPause')) $('bPause').onclick = () => act('Pausa', () => request(Cmd.PAUSE_PRINT));
+      if ($('bStop')) $('bStop').onclick = async () => { if (await confirmBox(tr('Fermare la stampa?'), tr('La stampa in corso verrà annullata.'), tr('Ferma'), 'solid-danger')) act('Stop', () => request(Cmd.STOP_PRINT)); };
+    }
+  }
+  if ($('idleSub')) setTxt('idleSub', on ? (MACHINE[st.machine] ? tr(MACHINE[st.machine]) : '') + (p.status === 8 ? ' · ' + tr('Arrestata') : '') : tr('Disconnessa'));
+  // toolhead
+  const c = xyz();
+  setTxt('posX', c ? c[0].toFixed(2) : '--'); setTxt('posY', c ? c[1].toFixed(2) : '--'); setTxt('posZ', c ? c[2].toFixed(2) : '--');
+  setTxt('posZo', Number(st.zoff || 0).toFixed(3));
+  const lock = !on || active || S.motionBusy;
+  document.querySelectorAll('[data-jog],[data-home]').forEach(b => b.disabled = lock);
+  document.querySelectorAll('[data-step]').forEach(b => b.classList.toggle('sel', +b.dataset.step === jogStep));
+  setTxt('jogNote', active ? tr('Disabilitato durante la stampa.') : S.motionBusy ? tr('Caricamento…') : '');
+  // temps
+  setTxt('t_nozzle', fmtT(st.nozzle) + ' °C'); setTxt('t_bed', fmtT(st.bed) + ' °C'); setTxt('t_box', fmtT(st.box) + ' °C');
+  [['tt_nozzle', st.nozzleT], ['tt_bed', st.bedT]].forEach(([id, v]) => { const e = $(id); if (e && document.activeElement !== e) { e.value = Math.round(v); e.disabled = !on; } });
+  setTxt('tt_box', st.boxT ? Math.round(st.boxT) + ' °C' : '--');
+  drawChart();
+  // misc
+  setTxt('speedCur', p.speed + '%');
+  document.querySelectorAll('[data-speed]').forEach(b => { b.classList.toggle('primary', +b.dataset.speed === p.speed); b.disabled = !on; });
+  [['fanModel', st.fans.model], ['fanAux', st.fans.aux]].forEach(([id, v]) => {
+    const e = $(id); if (!e) return;
+    e.disabled = !on;
+    if (document.activeElement !== e) { e.value = v; setTxt(id + 'V', v + '%'); }
+  });
+  const sb = $('swBox'); if (sb) { sb.checked = st.fans.box > 0; sb.disabled = !on; }
+  const sl = $('swLight'); if (sl) { sl.checked = st.light; sl.disabled = !on; }
+  // canvas mini
+  const cm = $('canvasMini');
+  if (cm) {
+    let h = '';
+    for (let i = 0; i < 4; i++) {
+      const inf = slotInfo(i);
+      h += `<div class="list-row"><span class="swatch" style="background:${inf.active ? inf.color : 'transparent'}"></span>
+        <span class="grow"><b>Slot ${i + 1}</b> <span class="muted">${esc(inf.label)}</span></span><span class="chip ${inf.active ? 'ok' : ''}">${esc(inf.state || (inf.active ? 'ON' : 'OFF'))}</span></div>`;
+    }
+    if (cm.innerHTML !== h) cm.innerHTML = h;
+  }
+}
+function drawChart() {
+  const svg = $('chart');
+  if (!svg) return;
+  const W = 600, H = 180, L = 34, R = 6, T = 8, B = 18;
+  const data = S.temps, now = Date.now(), span = 15 * 60 * 1000;
+  let max = 100;
+  data.forEach(d => { max = Math.max(max, d.n, d.nt, d.b, d.bt, d.c); });
+  max = Math.ceil(max / 50) * 50;
+  const x = t => L + (W - L - R) * (1 - (now - t) / span), y = v => T + (H - T - B) * (1 - v / max);
+  let s = '';
+  for (let v = 0; v <= max; v += max > 200 ? 100 : 50) s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 4}" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
+  for (let m = 0; m <= 15; m += 5) s += `<text x="${x(now - m * 60000)}" y="${H - 4}" text-anchor="middle">${m ? '-' + m + 'm' : 'now'}</text>`;
+  const line = (k, col, dash) => data.length > 1 ? `<polyline fill="none" stroke="${col}" stroke-width="${dash ? 1.2 : 2}" ${dash ? 'stroke-dasharray="5 4" opacity=".7"' : ''} vector-effect="non-scaling-stroke" points="${data.map(d => x(d.t).toFixed(1) + ',' + y(d[k]).toFixed(1)).join(' ')}"/>` : '';
+  s += line('nt', 'var(--t-nozzle)', true) + line('bt', 'var(--t-bed)', true) + line('c', 'var(--t-box)') + line('b', 'var(--t-bed)') + line('n', 'var(--t-nozzle)');
+  svg.innerHTML = s;
+}
+
+// ====================================================================================
+// Boot
+// ====================================================================================
+function setLang(l) { lang = l; lsSet('lang', l); renderShell(); renderPage(); }
+function onRoute() {
+  const r = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
+  route = ROUTES.some(x => x[0] === r) ? r : 'dashboard';
+  document.body.classList.remove('nav-open');
+  if (route !== 'canvas') editingSlot = -1;
+  renderPage();
+  if (S.conn === 'on') {
+    if (route === 'files') { loadFiles(); if (!S.histLoaded) loadHistory(); }
+    if (route === 'history') { loadHistory(); if (!S.files.length) loadFiles(); }
+    if (route === 'canvas') { loadTrays(); loadCanvas(true); }
+  }
+}
+window.addEventListener('hashchange', onRoute);
+$('menuBtn').onclick = () => document.body.classList.toggle('nav-open');
+$('scrim').onclick = () => document.body.classList.remove('nav-open');
+$('langSel').onchange = e => setLang(e.target.value);
+$('themeBtn').onclick = () => {
+  const order = ['auto', 'dark', 'light'];
+  saveCfg('theme', order[(order.indexOf(cfg.theme) + 1) % 3]); applyTheme(); renderShell();
+};
+$('lightBtn').onclick = () => act('Luce', () => setLight(!S.st.light));
+$('fileInput').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) uploadFiles(f); };
+// drag & drop upload anywhere on the files page
+let dragN = 0;
+const dz = $('dropzone');
+window.addEventListener('dragenter', e => { if (route !== 'files' || !e.dataTransfer.types.includes('Files')) return; dragN++; dz.textContent = tr('Trascina qui i file G-code per caricarli'); dz.classList.add('on'); });
+window.addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; dz.classList.remove('on'); } });
+window.addEventListener('dragover', e => { if (route === 'files') e.preventDefault(); });
+window.addEventListener('drop', e => {
+  if (route !== 'files') return;
+  e.preventDefault(); dragN = 0; dz.classList.remove('on');
+  const f = [...e.dataTransfer.files].filter(x => /\.(gcode|gco|g)$/i.test(x.name));
+  if (f.length && S.conn === 'on') uploadFiles(f);
+});
+
+applyTheme();
+renderShell();
+onRoute();
+connect();
+loadCanvas(true);
+// periodic: Canvas server + CFS trays (Cmd 324), like the app's Canvas tab
+setInterval(() => { if (S.st.ams || route === 'canvas') { loadCanvas(route === 'canvas'); loadTrays(); } }, 5000);
+</script>
+</body>
+</html>
